@@ -127,7 +127,12 @@ const preco=v=>v==null?"—":v>=1?v.toFixed(2).replace(".",","):v.toPrecision(3)
 const hora=ts=>ts?new Date(ts).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
 const FORMA={COMPRAR:"▲",VENDER:"▼",AGUARDAR:"■",EVITAR:"✕"};
 // bruto sozinho engana (CLAUDE.md §2): sempre bruto, pessimista e n com desfecho
-const acertoTxt=(b,p,n)=>pct(b,0)+" bruto · "+pct(p,0)+" pessimista"+(n!=null?" · n="+n:"");
+// com a taxa-base (EVITAR): acerto que não passa da base não separa nada (mesma frase do painel)
+const acertoTxt=(b,p,n,bt,bn)=>pct(b,0)+" bruto · "+pct(p,0)+" pessimista"+(n!=null?" · n="+n:"")+(typeof bt==="number"?" · base "+pct(bt,0)+(bn!=null?" (n="+bn+")":"")+(b<=bt?" · não separa":""):"");
+// DEC-048: COMPRAR de ação é regra em teste (só papel); card e radar usam o mesmo rótulo
+const rotulo=(a,chave)=>a.sinal==="COMPRAR"&&chave!=="memecoins"?"COMPRAR (em teste)":a.sinal;
+const ESTADO_RADAR={INSUFICIENTE_DADOS:"dados insuficientes",REJEITADA:"rejeitada",QUALIFICADA:"qualificada"};
+const ORDEM=["memecoins","acoes_eua","b3"];  // o jsonb do servidor reordena as chaves: a ordem das abas não vem do objeto
 
 // "ao vivo"/"atrasado" recalculado aqui com o relógio da tela: o servidor pode ter gerado o estado minutos atrás
 function situ(f){
@@ -169,7 +174,10 @@ const ramoDe=c=>typeof c==="string"&&E&&E.ramos&&Object.hasOwn(E.ramos,c)?E.ramo
 const posicaoArk=(mint,aberta)=>(ramoDe("memecoins")?.papel?.posicoes||[]).find(x=>x.mint===mint&&(aberta==null||x.aberta_utc===aberta));
 function resultado(s){
   let g=null,rot="";
-  if(s.chave==="memecoins"){const p=posicaoArk(s.ativo,s.aberta);
+  if(s.chave==="memecoins"&&s.pu){  // sem entrada da ARK: preço do card no clique contra o preço mais novo, só se for depois do clique; custo de ida e volta gravado
+    const a=(ramoDe("memecoins")?.ativos||[]).find(x=>x.mint===s.ativo);
+    if(a&&a.preco_atual>0&&s.preco>0&&Date.parse(a.preco_utc)>Date.parse(s.ts)){g=Math.max(a.preco_atual/s.preco-1-s.custo,-1);rot="agora"}}
+  else if(s.chave==="memecoins"){const p=posicaoArk(s.ativo,s.aberta);
     // ganho_kh é medido do preço de entrada da ARK, não do clique: só é comparável se o clique foi até 30 min depois da entrada
     // (COMPRAR_MAX_MIN) e o horizonte termina depois do clique; senão "sem medida comparável"
     const ab=p&&Date.parse(p.aberta_utc),t=Date.parse(s.ts);
@@ -181,17 +189,18 @@ function resultado(s){
 }
 function simular(a,chave){
   const id=chave==="memecoins"?a.mint:a.simbolo;
-  if(typeof a.preco!=="number"||typeof id!=="string")return null;
+  const sem=chave==="memecoins"&&a.sinal!=="COMPRAR",pr=sem?a.preco_atual:a.preco;  // memecoin sem COMPRAR: preço do banco, só se tiver menos de 2 h
+  if(typeof pr!=="number"||typeof id!=="string"||(sem&&!(Date.now()-Date.parse(a.preco_utc)<=72e5&&a.custo_rt>0)))return null;
   const ja=lerSims().some(s=>!s.fim&&s.chave===chave&&s.ativo===id),b=h("button","btn",ja?"Simulando":"Simular");
   b.type="button";b.disabled=ja;
   b.onclick=()=>{const l=lerSims(),p=chave==="memecoins"?posicaoArk(id):null;
-    l.push({chave,ativo:id,simbolo:a.simbolo,preco:a.preco,ts:new Date().toISOString(),aberta:p?p.aberta_utc:null,fim:null,v:2});
+    l.push({chave,ativo:id,simbolo:a.simbolo,preco:pr,ts:new Date().toISOString(),aberta:p?p.aberta_utc:null,fim:null,v:2,...(sem?{pu:a.preco_utc,custo:a.custo_rt}:{})});
     if(gravarSims(l))tudo();else b.textContent="Falhou ao salvar"};
   return b;
 }
 function comprar(a,chave){
-  if(a.sinal!=="COMPRAR")return null;
   const el=h("div","comprar"),add=(txt,url)=>url&&el.append(ancora(txt,url)),sim=simular(a,chave),addSim=()=>sim&&el.append(sim);
+  if(a.sinal!=="COMPRAR"){addSim();return el.children.length?el:null}
   if(chave==="memecoins"){
     const ax=link(AXIOM,a.mint,AXIOM_FIM),jp=link(JUPITER,a.mint);
     if(ax&&jp){add("Comprar no Axiom",ax);add("Jupiter",jp);addSim();  // mesmo mint nos dois botões
@@ -210,11 +219,11 @@ function comprar(a,chave){
 }
 function ativo(a,chave){
   const li=h("li","ativo");
-  const sinal=a.sinal?h("span","sinal "+a.sinal,null,h("i",null,FORMA[a.sinal]),a.sinal):h("span","sec","sem sinal");
+  const sinal=a.sinal?h("span","sinal "+a.sinal,null,h("i",null,FORMA[a.sinal]),rotulo(a,chave)):h("span","sec","sem sinal");
   const mot=h("span","m",a.motivo||"");mot.title=a.motivo||"";
   const acerto=h("span","n",a.preco==null?"":preco(a.preco));
   if(a.variacao!=null)acerto.append(" ",sinalPct(a.variacao));
-  acerto.append(h("span",null,a.acerto_medido==null?(a.sinal?"Hipótese · ":"")+"acerto medido: sem amostra":"acerto medido "+acertoTxt(a.acerto_medido,a.acerto_pessimista,a.amostra)));
+  acerto.append(h("span",null,a.acerto_medido==null?(a.sinal?"Hipótese · ":"")+"acerto medido: sem amostra":"acerto medido "+acertoTxt(a.acerto_medido,a.acerto_pessimista,a.amostra,a.base_taxa,a.base_n)));
   if(a.acerto_medido!=null&&a.base)acerto.append(h("span",null,"acerto = "+a.base));
   const s=h("span","s",a.simbolo);
   li.append(s,sinal,mot,acerto);
@@ -284,9 +293,9 @@ const MERC={memecoins:"Memecoins",acoes_eua:"Ações EUA",b3:"B3"};
 function sims(){
   const el=$("ramo");el.replaceChildren();el.setAttribute("aria-labelledby","t-simulacoes");
   const l=lerSims();
-  el.append(h("h1",null,"Simulações"),h("p","fonte","Toque em Simular numa recomendação COMPRAR. Ficam salvas neste aparelho; resultado já com custo. Memecoin conta desde a entrada da ARK (até 30 min antes do clique)."));
+  el.append(h("h1",null,"Simulações"),h("p","fonte","Toque em Simular num card. Ficam salvas neste aparelho; resultado já com custo. Memecoin COMPRAR conta desde a entrada da ARK (até 30 min antes do clique); os demais, desde o preço do card."));
   if(simRuim)el.append(h("p","neg","Simulações salvas ilegíveis neste aparelho; nada foi apagado nem sobrescrito."));
-  if(!l.length)return el.append(h("div","vazio",null,h("b",null,"Nenhuma simulação"),h("span",null,"As recomendações COMPRAR trazem o botão Simular.")));
+  if(!l.length)return el.append(h("div","vazio",null,h("b",null,"Nenhuma simulação"),h("span",null,"Os cards trazem o botão Simular.")));
   const gs=()=>JSON.stringify(l.map(s=>s.ult?s.ult.g:null)),antes=gs(),rs=l.map(s=>s.fim?(s.v===2?s.fim:null):resultado(s));
   // grava só quando um resultado mudou, relendo o aparelho, para não pisar no que outra aba criou
   if(gs()!==antes){
@@ -318,11 +327,13 @@ function radar(){
   if(R.erro){el.append(h("p","sec","Radar indisponível: "+R.erro));return}
   if(R.erro_acoes)el.append(h("p","sec","Ações indisponíveis no radar: "+R.erro_acoes));
   const c=R.contagem||{};
-  el.append(h("p","nota",Object.keys(c).map(k=>k+": "+c[k]).join(" · ")||"Nenhum candidato agora."));
+  el.append(h("p","nota",Object.keys(c).map(k=>(ESTADO_RADAR[k]||k)+": "+c[k]).join(" · ")||"Nenhum candidato agora."));
   Object.keys(MERC).forEach(m=>{
     const l=R.itens.filter(i=>i.mercado===m);if(!l.length)return;
     const ul=h("ul","alertas");
-    l.forEach(i=>ul.append(h("li",null,i.ativo+" — "+i.estado+(i.motivos&&i.motivos.length?": "+i.motivos[0]:""))));
+    const ch=Object.keys(MERC).find(k=>MERC[k]===m);
+    l.forEach(i=>{const card=ch!=="memecoins"&&(ramoDe(ch)?.ativos||[]).find(a=>a.simbolo===i.ativo);  // mesmo rótulo do card; sem sinal no card, o estado do radar sem código cru
+      ul.append(h("li",null,i.ativo+" — "+(card&&card.sinal?rotulo(card,ch):ESTADO_RADAR[i.estado]||i.estado)+(i.motivos&&i.motivos.length?": "+i.motivos[0]:"")))});
     el.append(h("h2",null,MERC[m]),ul);
   });
 }
@@ -336,7 +347,7 @@ function saude(){
 }
 function tudo(){
   if(!E||!E.ramos){$("ramo").replaceChildren(h("div","vazio",null,h("b",null,"Estado indisponível"),h("span",null,"Abra pelo servidor local: python -m meme_intelligence.servidor_app")));saude();return}
-  const chaves=[...Object.keys(E.ramos),"simulacoes"];
+  const chaves=[...ORDEM.filter(k=>E.ramos[k]),...Object.keys(E.ramos).filter(k=>!ORDEM.includes(k)),"simulacoes"];
   if(!chaves.includes(ativa))ativa=chaves[0];
   const foco=document.activeElement&&document.activeElement.id; // a recarga de 60 s não pode tirar o foco da aba
   const ab=$("abas");ab.replaceChildren();
@@ -354,7 +365,7 @@ function tudo(){
   if(foco&&$(foco))$(foco).focus();
 }
 tudo();
-setInterval(()=>{const sc=document.createElement("script");sc.src="/estado.js?"+Date.now();
+setInterval(()=>{const sc=document.createElement("script");sc.src="estado.js?"+Date.now();
   sc.onload=()=>{E=window.ESTADO||E;tudo();sc.remove()};sc.onerror=()=>{sc.remove();$("s-quando").textContent="Dados desatualizados: servidor sem resposta"};document.head.append(sc)},60000);
 </script>
 </body>
