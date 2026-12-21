@@ -21,6 +21,8 @@ const el=(tag,s,txt)=>{const e=css(document.createElement(tag),s);if(txt)e.textC
 const tela=el("div","position:fixed;inset:0;z-index:9999;background:#000;color:#e6e8eb;font:16px/1.5 Saira,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:24px;text-align:left");
 const titulo=el("div","display:flex;align-items:center;gap:12px;line-height:1.1");
 const logo=el("img","width:72px;height:72px");logo.src="marca/ark-simbolo.svg";logo.alt="";
+// a arca balança devagar, como na água
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)logo.animate([{transform:"rotate(-2.5deg)"},{transform:"rotate(2.5deg) translateY(2px)"}],{duration:3200,direction:"alternate",iterations:Infinity,easing:"ease-in-out"});
 const nome=el("div","");
 nome.append(el("b","display:block;font-size:28px;font-weight:700;letter-spacing:.14em;font-variation-settings:'wdth' 118","ARK"),
   el("small","display:block;margin-top:4px;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#9aa0a9","Market Intelligence"));
