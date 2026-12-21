@@ -11,20 +11,31 @@ const guardar=s=>s?localStorage.setItem(CH,JSON.stringify(s)):localStorage.remov
 
 const css=(el,s)=>{el.style.cssText=s;return el};
 const el=(tag,s,txt)=>{const e=css(document.createElement(tag),s);if(txt)e.textContent=txt;return e};
-const tela=el("div","position:fixed;inset:0;z-index:9999;background:#000;color:#e6e8eb;font:16px/1.5 Saira,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center");
-const titulo=el("b","font-size:28px;letter-spacing:.12em","ARK");
-const msg=el("p","margin:0;color:#9aa0a9;min-height:1.5em");
-const form=el("form","display:flex;flex-direction:column;gap:10px;width:min(320px,100%)");
-const email=el("input","font:inherit;color:inherit;background:#15171a;border:1px solid #2c3036;border-radius:6px;padding:10px 12px");
+// Mesmo sistema visual do app: preto, cromo, aço, cantos retos, Saira, escala 4/8/12/16/24/32 e a marca do cabeçalho.
+const tela=el("div","position:fixed;inset:0;z-index:9999;background:#000;color:#e6e8eb;font:16px/1.5 Saira,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:24px;text-align:left");
+const titulo=el("div","display:flex;align-items:center;gap:12px;line-height:1.1");
+const logo=el("img","width:56px;height:56px");logo.src="marca/arkx-simbolo.png";logo.alt="";
+const nome=el("div","");
+nome.append(el("b","display:block;font-size:28px;font-weight:700;letter-spacing:.14em;font-variation-settings:'wdth' 118","ARK"),
+  el("small","display:block;margin-top:4px;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#9aa0a9","Market Intelligence"));
+titulo.append(logo,nome);
+const caixa=el("div","display:flex;flex-direction:column;gap:12px;width:min(320px,100%)");
+const msg=el("p","margin:0;color:#9aa0a9;font-size:14px;min-height:1.5em;text-align:center");
+const form=el("form","display:flex;flex-direction:column;gap:12px;width:100%");
+const email=el("input","font:inherit;color:inherit;background:#15171a;border:1px solid #2c3036;border-radius:0;padding:0 12px;height:44px;outline-offset:2px");
 email.type="email";email.required=true;email.placeholder="seu e-mail";email.autocomplete="email";email.setAttribute("aria-label","E-mail");
 const senha=el("input",email.style.cssText);
 senha.type="password";senha.required=true;senha.placeholder="senha";senha.autocomplete="current-password";senha.setAttribute("aria-label","Senha");
-const entrar=el("button","font:inherit;color:#000;background:#e6e8eb;border:0;border-radius:6px;padding:10px 12px;cursor:pointer","Entrar");
+const entrar=el("button","font:inherit;font-weight:600;letter-spacing:.04em;color:#000;background:#e6e8eb;border:0;border-radius:0;height:44px;margin-top:4px;cursor:pointer","Entrar");
 entrar.type="submit";
-form.append(email,senha,entrar);tela.append(titulo,form,msg);
-const sair=el("button","position:fixed;right:10px;bottom:10px;z-index:9998;font:inherit;font-size:12px;color:#9aa0a9;background:none;border:0;cursor:pointer;display:none","Sair");
+form.append(email,senha,entrar);caixa.append(form,msg);tela.append(titulo,caixa);
+// Sair e o aviso de dado velho moram no cabeçalho da página (.saude no app, .barra no painel); fixo no canto só se não houver cabeçalho
+const topo=document.querySelector("header .saude,header.barra");  // no painel, .saude também é a lista de saúde
+const sair=el("button","font:inherit;font-size:inherit;color:#9aa0a9;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:none","Sair");
 sair.onclick=()=>{guardar(null);location.reload()};
-document.body.append(tela,sair);
+if(topo&&topo.classList.contains("barra"))sair.style.cssText+=";font-size:12px;padding:0 16px;border-left:1px solid #2c3036;text-decoration:none";
+else if(!topo)sair.style.cssText+=";position:fixed;right:16px;bottom:16px;z-index:9998;font-size:12px";
+document.body.append(tela);(topo||document.body).append(sair);
 
 function mostrar(texto,comForm){msg.textContent=texto||"";form.style.display=comForm?"flex":"none";tela.style.display="flex";sair.style.display=comForm?"none":""}
 
@@ -47,10 +58,11 @@ async function renovar(s){
   }catch(e){return false}
 }
 
-const nota=el("div","position:fixed;left:10px;bottom:10px;z-index:9998;font-size:12px;color:#9aa0a9");
-document.body.append(nota);
+const nota=el("div",topo?"align-self:center;padding:0 16px;font-size:12px;color:#9aa0a9":"position:fixed;left:16px;bottom:16px;z-index:9998;font-size:12px;color:#9aa0a9");
+nota.hidden=true;(topo||document.body).insertBefore(nota,topo?sair:null);
 function avisar(t){const q=document.getElementById("s-quando");  // index: onde o app já avisa dado velho
-  if(q){q.textContent=t||q.textContent;nota.textContent=""}else nota.textContent=t||""}
+  if(q){q.textContent=t||q.textContent;t=""}
+  nota.textContent=t||"";nota.hidden=!t}
 
 let ocupado=false;  // o refresh token rotaciona: duas recargas ao mesmo tempo invalidariam uma à outra
 async function carregar(jaRenovou){

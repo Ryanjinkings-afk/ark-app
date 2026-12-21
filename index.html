@@ -17,10 +17,14 @@
   src:url(vendor/saira.woff2) format("woff2-variations"),url(vendor/saira.woff2) format("woff2")}
 :root{color-scheme:dark;--obs:#000;--graf:#15171a;--graf2:#1d2024;--linha:#2c3036;--aco:#9aa0a9;--cromo:#e6e8eb;
   --marca:#e80000;--verde:#2fbf71;--carm:#ff4d4d;--ambar:#e89a1c;
-  --aresta:linear-gradient(90deg,#3c4047,#d9dde3 13%,#8d939c 30%,#3a3e45 56%,#b4bac2 78%,#555a62)}
+  --aresta:linear-gradient(90deg,#3c4047,#d9dde3 13%,#8d939c 30%,#3a3e45 56%,#b4bac2 78%,#555a62);
+  /* Escala única (vale também no painel e no login): espaço 4/8/12/16/24/32/48/72 · tipo 12/14/16/20/24/34 */
+  --e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;--e6:32px;--e7:48px;--e8:72px;
+  --f1:12px;--f2:14px;--f3:16px;--f4:20px;--f5:24px;--f6:clamp(28px,3.4vw,34px);--lado:clamp(16px,3vw,32px)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--obs);color:var(--cromo);font:16px/1.5 "Saira",system-ui,sans-serif}
-a{color:inherit}
+body{margin:0;background:var(--obs);color:var(--cromo);font:var(--f3)/1.5 "Saira",system-ui,sans-serif}
+::selection{background:rgba(232,0,0,.45);color:#fff}
+a{color:inherit;text-underline-offset:3px}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--cromo);outline-offset:2px}
 [hidden]{display:none!important}
@@ -28,76 +32,106 @@ button{font:inherit;color:inherit}
 .sec{color:var(--aco)}
 
 header{position:sticky;top:0;z-index:5;background:var(--obs);border-bottom:1px solid var(--linha);box-shadow:0 1px 0 rgba(232,0,0,.35)}
-.saude{display:flex;align-items:center;gap:16px;flex-wrap:wrap;max-width:1080px;margin:0 auto;padding:10px clamp(16px,3vw,32px);font-size:13px;color:var(--aco)}
-.marca{display:flex;align-items:center;gap:12px;margin-right:auto;color:var(--cromo);text-decoration:none;line-height:1.1}
-.marca img{width:44px;height:44px}
-.marca b{display:block;font-size:22px;font-weight:700;letter-spacing:.14em;font-variation-settings:"wdth" 118}
-.marca b em{font-style:normal;color:var(--marca)}
-.marca small{display:block;font-size:10px;font-weight:400;letter-spacing:.32em;text-transform:uppercase;color:var(--aco)}
-.pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--aco)}
+.saude{display:flex;align-items:center;gap:var(--e2) var(--e5);flex-wrap:wrap;max-width:1080px;margin:0 auto;padding:var(--e3) var(--lado);font-size:var(--f2);color:var(--aco)}
+.saude a:not(.marca),.saude button{color:var(--aco)}
+.saude a:not(.marca):hover,.saude button:hover{color:var(--cromo)}
+.marca{display:flex;align-items:center;gap:var(--e3);margin-right:auto;color:var(--cromo);text-decoration:none;line-height:1.1}
+.marca img{width:40px;height:40px}
+.marca b{display:block;font-size:var(--f5);font-weight:700;letter-spacing:.14em;font-variation-settings:"wdth" 118}
+.marca small{display:block;margin-top:2px;font-size:11px;font-weight:400;letter-spacing:.32em;text-transform:uppercase;color:var(--aco)}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:var(--e2);background:var(--aco)}
 .pt.ok{background:var(--verde)}.pt.mal{background:var(--ambar)}.pt.off{background:var(--carm)}
 
-main{max-width:1080px;margin:0 auto;padding:24px clamp(16px,3vw,32px) 72px}
-[role=tablist]{display:flex;gap:4px;border-bottom:1px solid var(--linha);overflow-x:auto}
-[role=tab]{flex:none;letter-spacing:.06em;background:none;border:0;border-bottom:2px solid transparent;padding:10px 16px;cursor:pointer;color:var(--aco);
-  font-weight:600;font-variation-settings:"wdth" 108;font-size:17px;text-align:left}
-[role=tab] small{display:block;font-weight:400;font-size:12px}
+main{max-width:1080px;margin:0 auto;padding:var(--e5) var(--lado) var(--e8)}
+[role=tablist]{display:flex;border-bottom:1px solid var(--linha);overflow-x:auto}
+[role=tab]{flex:none;letter-spacing:.06em;background:none;border:0;border-bottom:2px solid transparent;padding:var(--e3) var(--e4);cursor:pointer;color:var(--aco);
+  font-weight:600;font-variation-settings:"wdth" 108;font-size:var(--f3);line-height:1.3;text-align:left}
+[role=tab] small{display:block;font-weight:400;font-size:var(--f1);letter-spacing:.04em}
 [role=tab]:hover{color:var(--cromo)}
 [role=tab][aria-selected=true]{color:var(--cromo);border-bottom-color:var(--marca)}
+[role=tab]:focus-visible{outline-offset:-2px}
 
-h1{font-weight:700;font-variation-settings:"wdth" 112;font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin:28px 0 6px}
-h2{font-weight:700;font-variation-settings:"wdth" 108;font-size:19px;margin:0 0 10px}
-.fonte{margin:0 0 20px;color:var(--aco);font-size:14px}
-.vazio{border:1px dashed var(--linha);padding:28px 20px;color:var(--aco);text-align:center}
-.vazio b{display:block;color:var(--cromo);font-size:17px;margin-bottom:4px}
+h1{font-weight:700;font-variation-settings:"wdth" 112;font-size:var(--f6);line-height:1.15;margin:var(--e6) 0 var(--e2)}
+h2{font-weight:700;font-variation-settings:"wdth" 108;font-size:var(--f4);line-height:1.3;margin:0 0 var(--e3)}
+h3{font-weight:600;font-size:var(--f1);letter-spacing:.08em;text-transform:uppercase;color:var(--aco);margin:var(--e5) 0 0}
+.fonte{margin:0 0 var(--e5);color:var(--aco);font-size:var(--f2)}
+.vazio{border:1px dashed var(--linha);padding:var(--e6) var(--e5);color:var(--aco);text-align:center;font-size:var(--f2)}
+.vazio b{display:block;color:var(--cromo);font-size:var(--f3);margin-bottom:var(--e1)}
 
-.ativos{list-style:none;margin:0;padding:0;border-top:1px solid var(--linha)}
-.ativo{display:grid;grid-template-columns:minmax(72px,110px) 118px minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--linha)}
-.ativo .s{font-weight:700;font-variation-settings:"wdth" 110}
-.ativo .m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--aco);font-size:14px}
-.ativo .comprar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13px}
-.btn{font-size:13px;padding:4px 12px;border:1px solid var(--verde);color:var(--cromo);background:none;text-decoration:none;cursor:pointer}
+/* Cards: as colunas (símbolo, sinal, motivo, preço) são da lista inteira (subgrid), então alinham entre linhas.
+   Tudo o que é secundário (acerto, botões, indicadores) começa na coluna do motivo. */
+.ativos{list-style:none;margin:0;padding:0;border-top:1px solid var(--linha);display:grid;column-gap:var(--e4);
+  grid-template-columns:fit-content(152px) max-content minmax(0,1fr) max-content}
+.ativo{grid-column:1/-1;display:grid;grid-template-columns:subgrid;row-gap:var(--e1);align-items:baseline;padding:var(--e3) 0;border-bottom:1px solid var(--linha)}
+@supports not (grid-template-columns:subgrid){.ativo{grid-template-columns:136px 160px minmax(0,1fr) 144px;column-gap:var(--e4)}}
+.ativo .s{grid-row:1;grid-column:1;font-weight:700;font-variation-settings:"wdth" 110;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ativo .sn{grid-row:1;grid-column:2;justify-self:start;font-size:var(--f2)}
+.ativo .m{grid-row:1;grid-column:3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--f2)}
+.ativo .p{grid-row:1;grid-column:4;text-align:right;white-space:nowrap;font-size:var(--f2)}
+.ativo .meta{grid-column:3/-1;font-size:var(--f1);color:var(--aco)}
+.ativo .meta span{white-space:nowrap}
+.ativo .comprar{grid-column:3/-1;order:2;display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e3);margin-top:var(--e2);font-size:var(--f1)}
+.ativo .ind{grid-column:3/-1;order:1;display:flex;flex-wrap:wrap;gap:var(--e1) var(--e4);margin-top:var(--e2);font-size:var(--f1);color:var(--aco)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 var(--e3);font-size:var(--f2);line-height:1;
+  border:1px solid var(--linha);color:var(--cromo);background:none;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:not(:disabled):hover{border-color:var(--aco)}
+a.btn{border-color:var(--verde)}a.btn:hover{background:rgba(47,191,113,.12)}
+.btn:disabled{color:var(--aco);cursor:default}
 .rolar{overflow-x:auto}
-.btn:disabled{border-color:var(--linha);color:var(--aco);cursor:default}
-.ativo .ind{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--aco)}
-.ativo .ind b{color:inherit;font-weight:600}
-.ativo .n{text-align:right;font-size:14px;max-width:230px}
-.ativo .n span{display:block;font-size:12px;color:var(--aco)}
-.sinal{display:inline-flex;align-items:center;gap:7px;padding:3px 12px 3px 9px;font-size:13px;font-weight:700;letter-spacing:.02em;
+.rolar td{white-space:nowrap}
+.sinal{display:inline-flex;align-items:center;gap:var(--e2);padding:var(--e1) var(--e4) var(--e1) var(--e2);font-size:var(--f1);font-weight:700;letter-spacing:.04em;line-height:1.5;
   background:var(--graf2);border-left:3px solid var(--aco);clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
 .sinal.COMPRAR{border-color:var(--verde)}.sinal.VENDER,.sinal.EVITAR{border-color:var(--carm)}
 .sinal i{font-style:normal}
 .COMPRAR i{color:var(--verde)}.VENDER i,.EVITAR i{color:var(--carm)}.AGUARDAR i{color:var(--aco)}
 
-.duas{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;margin-top:32px}
-.res{display:flex;gap:28px;flex-wrap:wrap;margin:0 0 12px;font-size:14px;color:var(--aco)}
-.res b{display:block;font-size:24px;color:var(--cromo);font-variation-settings:"wdth" 110}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-weight:400;color:var(--aco);text-align:left;font-size:12px;padding:0 6px 6px 0}
-td{padding:7px 6px 7px 0;border-top:1px solid var(--linha)}
+.duas{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--e6);margin-top:var(--e7)}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:var(--e4) var(--e5);margin:0 0 var(--e4);font-size:var(--f1);color:var(--aco)}
+.res b{display:block;font-size:var(--f5);line-height:1.25;color:var(--cromo);font-variation-settings:"wdth" 110}
+table{width:100%;border-collapse:collapse;font-size:var(--f2)}
+th{font-weight:400;color:var(--aco);text-align:left;font-size:var(--f1);padding:0 var(--e3) var(--e2) 0;white-space:nowrap}
+td{padding:var(--e2) var(--e3) var(--e2) 0;border-top:1px solid var(--linha);vertical-align:middle}
+th:last-child,td:last-child{padding-right:0}
 td.d,th.d{text-align:right}
 .pos{color:var(--verde)}.neg{color:var(--carm)}
-.barras{margin:0 0 14px}
-.barras>b{display:block;font-weight:600;font-size:13px;color:var(--aco);margin-bottom:6px}
-.br{display:grid;grid-template-columns:76px minmax(0,1fr) 52px;gap:8px;align-items:center;font-size:13px;height:22px}
+.barras{margin:0 0 var(--e4)}
+.barras>b{display:block;font-weight:600;font-size:var(--f1);color:var(--aco);margin-bottom:var(--e2)}
+.br{display:grid;grid-template-columns:88px minmax(0,1fr) 56px;gap:var(--e2);align-items:center;font-size:var(--f1);height:24px}
+.br>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .br .tr{position:relative;height:100%}
 .br .tr::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--linha)}
-.br .tr i{position:absolute;top:7px;height:8px;border-radius:4px;transform-origin:var(--o);animation:cresce .5s ease-out both}
+.br .tr i{position:absolute;top:8px;height:8px;border-radius:4px;animation:cresce .5s ease-out both}
 .br .tr i.pos{left:50%;background:var(--verde);transform-origin:left}.br .tr i.neg{right:50%;background:var(--carm);transform-origin:right}
 .br span:last-child{text-align:right}
 @keyframes cresce{from{transform:scaleX(0)}}
 .alertas{list-style:none;margin:0;padding:0}
-.alertas li{overflow-wrap:anywhere;padding:8px 0;border-top:1px solid var(--linha);font-size:14px}
-.alertas time{display:block;font-size:12px;color:var(--aco)}
-.nota{font-size:13px;color:var(--aco);margin:6px 0 10px}
-footer{margin-top:48px;font-size:12px;color:var(--aco);max-width:78ch}
+.alertas li{overflow-wrap:anywhere;padding:var(--e2) 0;border-top:1px solid var(--linha);font-size:var(--f2)}
+.alertas time{display:block;font-size:var(--f1);color:var(--aco)}
+h3+.alertas{margin-top:var(--e2)}
+.nota{font-size:var(--f1);color:var(--aco);margin:0 0 var(--e3)}
+#radar{margin-top:var(--e7)}
+footer{margin-top:var(--e7);font-size:var(--f1);color:var(--aco);max-width:78ch}
 
 @media (max-width:760px){
-  .ativo{grid-template-columns:1fr auto;grid-template-areas:"s sinal" "m m" "n n" "ind ind"}.ativo .ind{grid-area:ind}
-  .ativo .s{grid-area:s}.ativo .sinal{grid-area:sinal;justify-self:end}.ativo .m{grid-area:m;white-space:normal}
-  .ativo .n{grid-area:n;text-align:left}.ativo .n span{display:inline-block;margin-left:6px}
-  .duas{grid-template-columns:1fr;gap:28px}
-  .saude{gap:8px 14px}
+  .saude{gap:var(--e1) var(--e4);font-size:var(--f1)}
+  .saude>a:not(.marca){order:1}#s-scanner{order:2}#s-quando{order:3}.saude>button{order:4;margin-left:auto}
+  .marca img{width:36px;height:36px}
+  .ativos{display:block}
+  .ativo{grid-template-columns:auto minmax(0,1fr) auto;column-gap:var(--e3);
+    grid-template-areas:"s p sn" "m m m" "meta meta meta" "ind ind ind" "c c c"}
+  .ativo .s{grid-area:s}.ativo .p{grid-area:p;text-align:left}.ativo .sn{grid-area:sn;justify-self:end}
+  .ativo .m{grid-area:m;white-space:normal;margin-top:var(--e1)}.ativo .meta{grid-area:meta}
+  .ativo .comprar{grid-area:c}.ativo .ind{grid-area:ind;display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px var(--e3)}
+  .btn{min-height:44px;padding:0 var(--e4)}
+  .duas{grid-template-columns:minmax(0,1fr)}
+  [role=tablist]{display:grid;grid-template-columns:max-content minmax(0,1fr);overflow:visible}[role=tab]{padding:var(--e3)}
+  /* Simulações em pilha: ativo e resultado em cima, mercado/aberta/entrada embaixo, botão à direita */
+  .rolar thead{display:none}
+  .rolar tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"a a r b" "m o e b";gap:var(--e1) var(--e3);align-items:baseline;padding:var(--e3) 0;border-top:1px solid var(--linha)}
+  .rolar td{border:0;padding:0;white-space:normal}
+  .rolar td:nth-child(1){grid-area:a;font-weight:600}.rolar td:nth-child(2){grid-area:m}.rolar td:nth-child(3){grid-area:o}
+  .rolar td:nth-child(4){grid-area:e;text-align:left}.rolar td:nth-child(5){grid-area:r}.rolar td:nth-child(6){grid-area:b;align-self:center}
+  .rolar td:nth-child(n+2):nth-child(-n+4){font-size:var(--f1);color:var(--aco)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -111,7 +145,7 @@ footer{margin-top:48px;font-size:12px;color:var(--aco);max-width:78ch}
 <main>
   <div role="tablist" id="abas" aria-label="Mercados"></div>
   <section id="ramo" role="tabpanel" aria-live="polite"></section>
-  <section id="radar" style="margin-top:32px"></section>
+  <section id="radar"></section>
   <footer>Mercado de alto risco: memecoins, cripto e ações podem perder todo o valor. Ao usar a ARK, você declara conhecer e aceitar esses riscos.</footer>
 </main>
 <script src="nuvem.js"></script>
@@ -124,7 +158,12 @@ const pct=(v,d=1)=>v==null?"—":(v*100).toFixed(d).replace(".",",")+"%";
 // cinza para |g| < 0,5% vale para todo o app (listas e simulações), não só para simulações
 const sinalPct=v=>v==null?h("span","sec","—"):h("span",Math.abs(v)<.005?"sec":v>=0?"pos":"neg",(v>0?"+":"")+pct(v,0));
 const preco=v=>v==null?"—":v>=1?v.toFixed(2).replace(".",","):v.toPrecision(3).replace(".",",");
-const hora=ts=>ts?new Date(ts).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+const hora=ts=>ts?new Date(ts).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",",""):"—";
+// datas dentro de textos do servidor (ISO, "… UTC" ou só o dia) saem no formato da tela: dd/mm HH:MM local; dia sozinho não passa por Date (fuso)
+const datas=t=>String(t??"").replace(/(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?( ?UTC|Z|[+-]\d{2}:?\d{2})?)?/g,
+  (m,a,me,d,hm,z)=>!hm?d+"/"+me:z?hora(a+"-"+me+"-"+d+"T"+hm+(z.trim()==="UTC"?"Z":z)):d+"/"+me+" "+hm);
+// texto "a · b · c" que só quebra nos separadores
+const partes=t=>{const el=h("span","meta");t.split(" · ").forEach((p,i)=>el.append(...(i?[" · "]:[]),h("span",null,p)));return el};
 const FORMA={COMPRAR:"▲",VENDER:"▼",AGUARDAR:"■",EVITAR:"✕"};
 // bruto sozinho engana (CLAUDE.md §2): sempre bruto, pessimista e n com desfecho
 // com a taxa-base (EVITAR): acerto que não passa da base não separa nada (mesma frase do painel)
@@ -152,7 +191,7 @@ function indicadores(a){
     h("span",null,"SMA50 "+n(i.sma_50,2)+lado(i.price_above_sma50)),
     h("span",null,"ATR14 "+n(i.atr_14,2)+" ("+(typeof i.atr_pct!=="number"?"—":pct(i.atr_pct,1))+" do preço)"),
     h("span",null,"retorno 5d "+ret(i.return_5d)+" · 20d "+ret(i.return_20d)),
-    h("span",null,"volume "+n(i.volume_ratio_20,2)+"× a média de 20"),h("span",null,"último candle "+(i.ultimo_candle||"—")));
+    h("span",null,"volume "+n(i.volume_ratio_20,2)+"× a média de 20"),h("span",null,"último candle "+(i.ultimo_candle?datas(i.ultimo_candle):"—")));
   return el;
 }
 // Botão COMPRAR: só abre link externo; a ARK não assina nem envia ordem (CLAUDE.md §5). Hosts fixos aqui, nunca vindos do estado.
@@ -219,14 +258,13 @@ function comprar(a,chave){
 }
 function ativo(a,chave){
   const li=h("li","ativo");
-  const sinal=a.sinal?h("span","sinal "+a.sinal,null,h("i",null,FORMA[a.sinal]),rotulo(a,chave)):h("span","sec","sem sinal");
-  const mot=h("span","m",a.motivo||"");mot.title=a.motivo||"";
-  const acerto=h("span","n",a.preco==null?"":preco(a.preco));
-  if(a.variacao!=null)acerto.append(" ",sinalPct(a.variacao));
-  acerto.append(h("span",null,a.acerto_medido==null?(a.sinal?"Hipótese · ":"")+"acerto medido: sem amostra":"acerto medido "+acertoTxt(a.acerto_medido,a.acerto_pessimista,a.amostra,a.base_taxa,a.base_n)));
-  if(a.acerto_medido!=null&&a.base)acerto.append(h("span",null,"acerto = "+a.base));
-  const s=h("span","s",a.simbolo);
-  li.append(s,sinal,mot,acerto);
+  const sinal=a.sinal?h("span","sn sinal "+a.sinal,null,h("i",null,FORMA[a.sinal]),rotulo(a,chave)):h("span","sn sec","sem sinal");
+  const mt=datas(a.motivo),mot=h("span","m",mt);mot.title=mt;
+  const pr=h("span","p tab",a.preco==null?"":preco(a.preco));
+  if(a.variacao!=null)pr.append(" ",sinalPct(a.variacao));
+  const meta=partes(a.acerto_medido==null?(a.sinal?"Hipótese · ":"")+"acerto medido: sem amostra":"acerto medido "+acertoTxt(a.acerto_medido,a.acerto_pessimista,a.amostra,a.base_taxa,a.base_n)+(a.base?" · acerto = "+a.base:""));
+  const s=h("span","s",a.simbolo);s.title=a.simbolo||"";
+  li.append(s,sinal,mot,pr,meta);
   const c=comprar(a,chave);if(c)li.append(c);
   if(a.indicadores)li.append(indicadores(a));
   return li;
@@ -270,7 +308,7 @@ function alertas(l,st,tot){
   const sec=h("section",null,null,h("h2",null,"Alertas das últimas 24 h"));
   if(!l.length)return sec.append(h("p","sec",viva(st)?"Nenhum alerta nas últimas 24 h.":"Alertas indisponíveis: a fonte não entregou dados.")),sec;
   const ul=h("ul","alertas");
-  l.forEach(a=>ul.append(h("li",null,a.texto,Object.assign(h("time",null,hora(a.ts_utc)),{dateTime:a.ts_utc}))));
+  l.forEach(a=>ul.append(h("li",null,datas(a.texto),Object.assign(h("time",null,hora(a.ts_utc)),{dateTime:a.ts_utc}))));
   const n=tot==null?l.length:tot;
   if(n>l.length)sec.append(h("p","nota","Mostrando "+l.length+" de "+n+" alertas."));
   sec.append(ul);return sec;
@@ -333,8 +371,8 @@ function radar(){
     const ul=h("ul","alertas");
     const ch=Object.keys(MERC).find(k=>MERC[k]===m);
     l.forEach(i=>{const card=ch!=="memecoins"&&(ramoDe(ch)?.ativos||[]).find(a=>a.simbolo===i.ativo);  // mesmo rótulo do card; sem sinal no card, o estado do radar sem código cru
-      ul.append(h("li",null,i.ativo+" — "+(card&&card.sinal?rotulo(card,ch):ESTADO_RADAR[i.estado]||i.estado)+(i.motivos&&i.motivos.length?": "+i.motivos[0]:"")))});
-    el.append(h("h2",null,MERC[m]),ul);
+      ul.append(h("li",null,i.ativo+" — "+(card&&card.sinal?rotulo(card,ch):ESTADO_RADAR[i.estado]||i.estado)+(i.motivos&&i.motivos.length?": "+datas(i.motivos[0]):"")))});
+    el.append(h("h3",null,MERC[m]),ul);
   });
 }
 function saude(){
