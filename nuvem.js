@@ -60,7 +60,7 @@ esqueci.onclick=async()=>{
   try{
     const r=await fetch(API+"/auth/v1/recover?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:cab(),body:JSON.stringify({email:email.value.trim()})});
     // resposta neutra, inclusive no 429: não revela quem tem conta
-    msg.textContent=r.status>=500?"Não foi possível enviar agora.":"Se o e-mail tiver conta, enviamos um link para criar uma senha nova.";
+    msg.textContent=r.status>=500?"Não foi possível enviar agora.":"Se o e-mail tiver conta, enviamos um link. Não chegou? Fale com quem indicou a ARK para você.";
   }catch(e){msg.textContent="Sem conexão. Tente de novo."}
   esqueci.disabled=false;
 };

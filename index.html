@@ -45,7 +45,7 @@ header{position:sticky;top:0;z-index:5;background:var(--obs);border-bottom:1px s
 #s-scanner:empty,.saude>a[hidden]{display:none!important}
 .pt.ok{background:var(--verde)}.pt.mal{background:var(--ambar)}.pt.off{background:var(--carm)}
 
-main{max-width:1080px;margin:0 auto;padding:var(--e5) var(--lado) var(--e8)}
+main{overflow-x:clip;max-width:1080px;margin:0 auto;padding:var(--e5) var(--lado) var(--e8)}
 [role=tablist]{display:flex;border-bottom:1px solid var(--linha);overflow-x:auto}
 [role=tab]{flex:none;letter-spacing:.06em;background:none;border:0;border-bottom:2px solid transparent;padding:var(--e3) var(--e4);cursor:pointer;color:var(--aco);position:relative;transition:color .2s;
   font-weight:600;font-variation-settings:"wdth" 108;font-size:var(--f3);line-height:1.3;text-align:left}
@@ -85,6 +85,7 @@ h3{font-weight:600;font-size:var(--f1);letter-spacing:.08em;text-transform:upper
 .btn.sim{background:var(--cromo);border-color:var(--cromo);color:var(--obs);font-weight:600}
 .btn:disabled,.btn.sim:disabled{background:none;border-color:var(--linha);color:var(--aco);cursor:default}
 .quebra{flex-basis:100%}
+.ativo .nome{cursor:auto!important}
 .ativo .id{grid-column:3/-1;justify-self:start;background:none;border:0;padding:0;min-height:24px;cursor:pointer;font-size:var(--f1);color:var(--aco)}
 .rolar{overflow-x:auto}
 .rolar td{white-space:nowrap}
@@ -123,6 +124,7 @@ h3+.alertas{margin-top:var(--e2)}
 .valor input{width:128px;min-height:44px;padding:0 var(--e3);font:inherit;font-size:var(--f3);color:var(--cromo);background:var(--graf2);border:1px solid var(--linha);border-radius:0}
 .painel{flex-basis:100%;padding:var(--e4);border:1px solid var(--linha)}
 .painel .res,#guia .res{margin:var(--e4) 0 var(--e3);grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.sep{margin-top:var(--e6)}#ramo>.painel{margin-top:var(--e5)}
 .painel .res b,#guia .res b{font-size:var(--f4)}
 footer{margin-top:var(--e7);font-size:var(--f1);color:var(--aco);max-width:78ch}
 
@@ -171,6 +173,7 @@ footer{margin-top:var(--e7);font-size:var(--f1);color:var(--aco);max-width:78ch}
 .agua i{display:block;width:100%;max-width:56px;transform-origin:50% 100%;background:linear-gradient(var(--verde),rgba(47,191,113,.25));transition:filter .2s}
 .agua .b i{transform-origin:50% 0;background:linear-gradient(rgba(255,77,77,.85),rgba(255,77,77,.12))}
 .agua .b i.calma{background:linear-gradient(rgba(154,160,169,.6),rgba(154,160,169,.1))}
+.agua button[aria-pressed=false]{opacity:.5}.agua button[aria-pressed=true] span{font-weight:700}.agua button{transition:opacity .2s}
 .agua button:hover i{filter:brightness(1.35)}
 .agua .fundo .b{position:relative;padding-top:6px}
 .agua .fundo .b i{position:absolute;top:6px}
@@ -231,7 +234,8 @@ const datas=t=>String(t??"").replace(/(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}
 const pregao=t=>String(t??"").replace(/cotação da fonte às \d{4}-(\d\d)-(\d\d)T1[34]:30:00Z/,"pregão de $2/$1");
 const comData=(t,a)=>{const d=String(a?.indicadores?.ultimo_candle||"");return d.length===10?t.replace(/^fechamento (?=\d)/,"fechamento de "+d.slice(8,10)+"/"+d.slice(5,7)+": "):t};
 // "sem sinal" já está na etiqueta; SMA sai com o nome que o guia ensina
-const limpo=t=>datas(pregao(t)).replace(/^sem sinal: /,"").replace(/SMA(\d+)/g,"média de $1 dias").replace(/REGRA DURA: /g,"").replace(/\(1 carteiras\)/g,"(1 carteira)").replace(/(\d)\.(\d+)%/g,"$1,$2%")
+const limpo=t=>datas(pregao(t)).replace(/^sem sinal: /,"").replace(/SMA(\d+)/g,"média de $1 dias").replace(/REGRA DURA: /g,"").replace(/da oferta comprada nos \d+ primeiros slots/g,"das moedas compradas nos primeiros segundos").replace(/grupo ligado por financiamento detém (\S+) da oferta/g,"um grupo com dinheiro da mesma origem tem $1 das moedas")
+  .replace(/primeiros (\d+) compradores acumularam (\S+) da oferta/g,"os $1 primeiros compradores ficaram com $2 das moedas").replace(/top 10 concentra (\S+) da oferta/g,"as 10 maiores carteiras têm $1 das moedas").replace(/\(1 carteiras\)/g,"(1 carteira)").replace(/(\d)\.(\d+)%/g,"$1,$2%")
   .replace(/^nível baixo$/,"sem sinal forte nas primeiras transações").replace(/(regra|estratégia) [a-z0-9_]+ \(EM_TESTE, papel\)/g,"regra em teste, sem acerto medido")
   .replace(/estratégia [a-z0-9_]+ em EM_TESTE/g,"regra em teste").replace(/estratégia [a-z0-9_]+ rejeitada/g,"regra rejeitada");
 // texto "a · b · c" que só quebra nos separadores
@@ -269,12 +273,12 @@ function indicadores(a){
     ret=v=>typeof v!=="number"?"—":(v>0?"+":"")+pct(v,1);
   if(i.status!=="READY")el.append(h("span",null,"candles insuficientes: "+i.observacoes+" de 50"));
   if(i.erro)el.append(h("span","neg","atualização falhou ("+i.erro+"): números do candle de "+(i.ultimo_candle||"?")));
-  el.append(termometro(i.rsi_14,"RSI14 "+n(i.rsi_14,0)),h("span",null,"média 20 "+n(i.sma_20,2)+lado(i.price_above_sma20)),
-    h("span",null,"média 50 "+n(i.sma_50,2)+lado(i.price_above_sma50)));
+  el.append(termometro(i.rsi_14,"RSI "+n(i.rsi_14,0)+", a regra pede 40 a 60"));
   const mais=h("details",null,null,h("summary",null,"mais indicadores"));
   mais.open=abertos.has(a.simbolo);  // a tela é recriada a cada 60 s
   mais.ontoggle=()=>mais.open?abertos.add(a.simbolo):abertos.delete(a.simbolo);
-  mais.append(h("span",null,"ATR14 "+n(i.atr_14,2)+" ("+(typeof i.atr_pct!=="number"?"—":pct(i.atr_pct,1))+" do preço)"),
+  mais.append(h("span",null,"média de 20 dias "+n(i.sma_20,2)+lado(i.price_above_sma20)),h("span",null,"média de 50 dias "+n(i.sma_50,2)+lado(i.price_above_sma50)),
+    h("span",null,"ATR14 "+n(i.atr_14,2)+" ("+(typeof i.atr_pct!=="number"?"—":pct(i.atr_pct,1))+" do preço)"),
     h("span",null,"retorno 5d "+ret(i.return_5d)+" · 20d "+ret(i.return_20d)),
     h("span",null,"volume "+n(i.volume_ratio_20,2)+"× a média de 20"),h("span",null,"último candle "+(i.ultimo_candle?datas(i.ultimo_candle):"—")));
   el.append(mais);
@@ -324,6 +328,7 @@ function resultado(s){
 }
 // Valor da simulação: fica com o usuário, em reais; o ganho medido em % é aplicado sobre ele
 const reais=v=>"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const lerValor=t=>{t=String(t).replace(/[R$\s]/g,"");return +(t.includes(",")?t.replace(/\./g,"").replace(",","."):/^\d{1,3}(\.\d{3})+$/.test(t)?t.replace(/\./g,""):t)};  // 1.000 é mil
 const valorOk=v=>typeof v==="number"&&v>0&&v<=1e6;
 let valorSim=100;try{const v=+localStorage.getItem("ark.valor");if(valorOk(v))valorSim=v}catch(e){}
 const vira=(v,g)=>v*(1+Math.max(g,-1));
@@ -339,32 +344,48 @@ function cenarios(v,a,chave){
   (meme?[["se dobrar",1],["se subir 20%",.2],["se cair 50%",-.5],["se sumir",-1]]:[["se subir 10%",.1],["se subir 3%",.03],["se cair 5%",-.05],["se cair 15%",-.15]])
     .forEach(([t,g])=>el.append(h("span","tab",null,h("b",null,reais(vira(v,g-custo))),t)));
   const r=meme?ramoDe("memecoins")?.papel?.resultado:null;
-  return [el,h("p","nota",r&&typeof r.ganho_medio==="number"?"O que já aconteceu: na média das "+(r.amostra??r.entradas)+" entradas de teste da ARK, "+reais(v)+" viraram "+reais(vira(v,r.ganho_medio-mais))+" em "+r.horizonte_h+" h"+(typeof r.ganho_medio_72h==="number"?" e "+reais(vira(v,r.ganho_medio_72h-mais))+" em 72 h":"")+", já com custo."
+  return [el,h("p","nota",r&&typeof r.ganho_medio==="number"?"O que já aconteceu: na média das "+(r.amostra??r.entradas)+" entradas de teste da ARK, "+reais(v)+" viraram "+reais(vira(v,r.ganho_medio))+" em "+r.horizonte_h+" h"+(typeof r.ganho_medio_72h==="number"?" e "+reais(vira(v,r.ganho_medio_72h))+" em 72 h":"")+", já com custo."+(custo>0?" Nos cenários acima, entrar e sair custa cerca de "+reais(v*Math.min(custo,1))+".":"")
     :!HIST[chave]?"A ARK ainda não tem resultado medido para comparar.":"O que já aconteceu, de 2007 a 2026: seguindo a regra da ARK, "+reais(v)+" viraram em média "+reais(vira(v,HIST[chave][1]))+" em 20 dias de bolsa; "+HIST[chave][3]+" deu "+reais(vira(v,HIST[chave][2]))+"."+(chave==="b3"?" Medido em dólar, com ações brasileiras negociadas em Nova York.":" A conta não inclui a variação do dólar."))];
 }
 // campo de valor com os cenários embaixo; usado no card e no guia
-function calculadora(id,a,chave){
-  const i=h("input"),fora=h("div");fora.ariaLive="polite";i.id=id;i.type="number";i.min="1";i.max="1000000";i.step="any";i.inputMode="decimal";i.value=valorSim;
-  const pinta=()=>fora.replaceChildren(...(valorOk(+i.value)?cenarios(+i.value,a,chave):[h("p","nota","Escreva um valor de até R$ 1 milhão.")]));
-  i.oninput=()=>{if(valorOk(+i.value)){valorSim=+i.value;try{localStorage.setItem("ark.valor",valorSim)}catch(e){}}pinta()};
+function campoValor(id,monta){
+  const i=h("input"),fora=h("div");fora.ariaLive="polite";i.id=id;i.type="text";i.inputMode="decimal";i.autocomplete="off";i.value=String(valorSim).replace(".",",");
+  const pinta=()=>{const v=lerValor(i.value);fora.replaceChildren(...(valorOk(v)?monta(v):[h("p","nota","Escreva um valor de até R$ 1 milhão.")]))};
+  i.oninput=()=>{const v=lerValor(i.value);if(valorOk(v)){valorSim=v;try{localStorage.setItem("ark.valor",v)}catch(e){}}pinta()};
   pinta();
   return [h("label","valor",null,"Quanto colocaria? R$",i),fora];
 }
+const calculadora=(id,a,chave)=>campoValor(id,v=>cenarios(v,a,chave));
+// "E se você tivesse entrado?": as entradas que a ARK já testou, com o resultado medido. Funciona na hora, sem esperar preço novo.
+let escolhida=null;
+function passado(){
+  const p=ramoDe("memecoins")?.papel,l=(p?.posicoes||[]).filter(x=>typeof x.ganho_24h==="number"),r=p?.resultado;
+  if(!l.length)return null;
+  const id=x=>x.mint+x.aberta_utc,sel=l.find(x=>id(x)===escolhida)||l[0],mx=Math.max(1,...l.map(x=>x.ganho_24h)),cx=h("div","painel");
+  const [graf]=agua(l.map(x=>({t:String(x.simbolo||"?"),v:x.ganho_24h>0?x.ganho_24h/mx:Math.max(x.ganho_24h,-1),r:x.ganho_24h>0?"+"+pct(x.ganho_24h,0):"",sel:x===sel,fala:pct(x.ganho_24h,0)+" em 24 h",
+    f:()=>{escolhida=id(x);const novo=passado();cx.replaceWith(novo);novo.querySelector("[aria-pressed=true]")?.focus({preventScroll:true});anima(novo.querySelector(".res"),{opacity:0,transform:"translateY(8px)"},300)}})),"",true);
+  cx.append(h("h2",null,"E se você tivesse entrado?"),h("p","nota","Moedas que passaram no filtro da ARK e o que aconteceu com elas em 24 h. Toque em uma."),graf,
+    ...campoValor("valor-passado",v=>[h("div","res",null,...[["1","1 hora"],["24","24 horas"],["72","72 horas"]].map(([k,t])=>{const g=sel["ganho_"+k+"h"];
+      return h("span","tab",null,h("b",typeof g!=="number"?null:g>0?"pos":"neg",typeof g==="number"?reais(vira(v,g)):"—"),t+(typeof g==="number"?" depois":": ainda sem medida"))})),
+      h("p","nota",sel.simbolo+", entrada em "+hora(sel.aberta_utc)+". Medido em uma ordem de US$ 50, já com custo."+(r&&typeof r.ganho_medio==="number"?" Na média das "+r.entradas+" entradas, "+reais(v)+" viraram "+reais(vira(v,r.ganho_medio))+" em "+r.horizonte_h+" h.":""))]));
+  return cx;
+}
 function simular(a,chave){
   const id=chave==="memecoins"?a.mint:a.simbolo;
-  const sem=chave==="memecoins"&&a.sinal!=="COMPRAR",pr=sem?a.preco_atual:a.preco;  // memecoin sem COMPRAR: preço do banco, só se tiver menos de 2 h
-  if(typeof pr!=="number"||typeof id!=="string"||(sem&&!(agoraMs()-Date.parse(a.preco_utc)<=72e5&&a.custo_rt>0)))return null;
-  const ja=lerSims().some(s=>!s.fim&&s.chave===chave&&s.ativo===id),b=h("button","btn sim",ja?"Simulando":"Simular");
-  b.type="button";b.disabled=ja;
-  if(ja)return b;
+  const pr=a.preco;
+  // memecoin sem COMPRAR: a ARK não mede preço depois da avaliação, então a simulação nunca fecharia; ver passado()
+  if(typeof pr!=="number"||typeof id!=="string"||(chave==="memecoins"&&a.sinal!=="COMPRAR"))return null;
+  const ja=lerSims().some(s=>!s.fim&&s.chave===chave&&s.ativo===id),b=h("button",ja?"btn":"btn sim",ja?"Ver minha simulação":"Simular");
+  b.type="button";
+  if(ja){b.onclick=()=>{trocarAba("simulacoes");scrollTo({top:0})};return b}
   if(simAberta!==chave+id){b.onclick=()=>{simAberta=chave+id;tudo();const i=$("valor-sim");i?.focus();if(i)anima(i.closest(".painel"),{opacity:0,transform:"translateY(-8px)"})};return b}
   b.textContent="Começar simulação";
   const x=h("button","btn","Cancelar");x.type="button";x.onclick=()=>{simAberta=null;tudo()};
   const calc=calculadora("valor-sim",a,chave);
-  b.onclick=()=>{const v=+$("valor-sim").value;if(!valorOk(v))return $("valor-sim").focus();
+  b.onclick=()=>{const v=lerValor($("valor-sim").value);if(!valorOk(v))return $("valor-sim").focus();
     const mais=chave==="memecoins"?extra(a,v):0;
     const l=lerSims(),p=chave==="memecoins"?posicaoArk(id):null;
-    l.push({chave,ativo:id,simbolo:a.simbolo,preco:pr,ts:new Date(agoraMs()).toISOString(),aberta:p?p.aberta_utc:null,fim:null,v:2,valor:v,...(sem?{pu:a.preco_utc,custo:a.custo_rt+mais}:{extra:mais})});
+    l.push({chave,ativo:id,simbolo:a.simbolo,preco:pr,ts:new Date(agoraMs()).toISOString(),aberta:p?p.aberta_utc:null,fim:null,v:2,valor:v,extra:mais});
     if(gravarSims(l)){simAberta=null;tudo()}else b.textContent="Falhou ao salvar"};
   return h("div","painel",null,...calc,h("div","valor",null,b,x));
 }
@@ -398,16 +419,20 @@ function lembrar(){
   const m={};Object.entries(E.ramos).forEach(([k,r])=>r.ativos.forEach(a=>{m[idAtivo(a,k)]=a.sinal||""}));
   try{localStorage.setItem(VISTO,JSON.stringify(m))}catch(e){}
 }
+const EMPRESA={AMZN:"Amazon",TSLA:"Tesla",AAPL:"Apple",MSFT:"Microsoft",NVDA:"Nvidia",GOOGL:"Google",META:"Meta (Facebook, Instagram)",JPM:"Banco JPMorgan",SPY:"Fundo das 500 maiores dos EUA",QQQ:"Fundo de tecnologia dos EUA",
+  PETR4:"Petrobras",VALE3:"Vale",ITUB4:"Itaú",BBDC4:"Bradesco",WEGE3:"WEG"};
 function ativo(a,chave){
   const li=h("li","ativo");
   const sinal=a.sinal?h("span","sn sinal "+a.sinal,null,h("i",null,FORMA[a.sinal]),rotulo(a,chave)):h("span","sn sec","sem sinal");
-  const mt=comData(limpo(a.motivo),a),mot=h("span","m",mt);mot.title=mt;
+  const mt=comData(limpo(a.motivo),a).replace(HIST[chave]?/ · regra em teste, sem acerto medido$/:/$^/,""),mot=h("span","m",mt);mot.title=mt;
   const pr=h("span","p tab",a.preco==null?"":preco(a.preco));
   const meme=chave==="memecoins";  // em memecoin, `variacao` é o ganho da posição de papel da ARK, não a variação do preço
   if(a.variacao!=null&&!meme)pr.append(" ",sinalPct(a.variacao,2));
   const s=h("span","s",a.simbolo);s.title=a.simbolo||"";
   if(mudou(a,chave)){const pt=h("i","novo");pt.title="mudou desde a última visita";pt.setAttribute("role","img");pt.setAttribute("aria-label",pt.title);s.prepend(pt)}
+  if(!meme&&a.preco!=null)pr.prepend(chave==="b3"?"R$ ":"US$ ");
   li.append(s,sinal,mot,pr);
+  if(!meme&&Object.hasOwn(EMPRESA,a.simbolo||""))li.append(h("span","id nome",EMPRESA[a.simbolo]));
   const [um_,...mais_]=mt.split("; "),dobra=meme&&a.sinal!=="COMPRAR";  // um motivo à vista; os outros e o acerto a um toque
   if(dobra)mot.textContent=um_;
   if(meme&&typeof a.mint==="string"&&a.mint){
@@ -475,9 +500,10 @@ function agua(itens,legenda,fundo){
   w.style.animationDelay=-(performance.now()%9000)+"ms";  // a tela é recriada a cada 60 s: a onda continua de onde estava
   itens.forEach((it,n)=>{
     const b=h("button"),barra=h("i",it.calma?"calma":null),nome=h("span",null,it.t),val=h("span","tab",it.r||""),sobe=it.v>=0;b.type="button";b.ariaLabel=it.t+": "+it.fala;b.title=b.ariaLabel;
+    if(it.f)b.ariaPressed=String(!!it.sel);
     barra.style.height=Math.max(3,Math.abs(it.v)*(fundo?(sobe?44:baixo-8):52))+"px";
     b.append(sobe?h("span","c",null,val,barra):h("span","c",null,...(fundo?[]:[nome])),sobe?h("span","b",null,nome):h("span","b",null,barra,fundo?nome:val));
-    b.onclick=()=>{const c=$("ramo").querySelectorAll(".ativo")[n];if(!c)return;c.scrollIntoView({block:"center",behavior:calmo?"auto":"smooth"});anima(c,{backgroundColor:"#2c3036"},1400)};
+    b.onclick=it.f||(()=>{const c=$("ramo").querySelectorAll(".ativo")[n];if(!c)return;c.scrollIntoView({block:"center",behavior:calmo?"auto":"smooth"});anima(c,{backgroundColor:"#2c3036"},1400)});
     ul.append(h("li",null,null,b));
   });
   cx.append(ul,w);return [cx,h("p","nota",legenda)];
@@ -486,7 +512,7 @@ function agua(itens,legenda,fundo){
 function topoAba(chave,r){
   const l=r.ativos,tot=r.total?.ativos??l.length,n=r.sinais?.COMPRAR??l.filter(a=>a.sinal==="COMPRAR").length;
   if(chave==="memecoins")return [n?n+" de "+tot+" moedas "+(n>1?"passaram":"passou")+" no filtro":"Nenhuma das "+tot+" moedas passou no filtro",
-    agua(l.map(a=>({t:String(a.simbolo||"?"),v:a.sinal==="COMPRAR"?1:-(FUNDO[a.nivel]||.4),calma:a.sinal!=="EVITAR",fala:a.sinal==="COMPRAR"?"passou no filtro":RISCO[a.nivel]||"sem nível"})),"Cada barra é uma moeda. Quanto mais fundo, mais sinais de golpe.",true)];
+    agua(l.map(a=>({t:String(a.simbolo||"?"),v:a.sinal==="COMPRAR"?1:-(FUNDO[a.nivel]||.4),calma:a.sinal!=="EVITAR",fala:a.sinal==="COMPRAR"?"passou no filtro":RISCO[a.nivel]||"sem nível"})),"Cada barra é uma moeda. Quanto mais fundo, mais sinais de golpe."+(r.sinais?.EVITAR?" "+r.sinais.EVITAR+" de "+tot+" são para evitar.":""),true)];
   const com=l.filter(a=>typeof a.variacao==="number");
   if(com.length===l.length){
     const mx=Math.max(...com.map(a=>Math.abs(a.variacao)))||1,up=com.filter(a=>a.variacao>0).length;
@@ -527,20 +553,21 @@ function sims(){
   const el=$("ramo");el.replaceChildren();el.setAttribute("aria-labelledby","t-simulacoes");
   const l=lerSims();
   el.append(h("h1",null,"Simulações"),h("p","fonte","Salvas neste aparelho, já com custo."));
+  const ps=passado();if(ps)el.append(ps);if(ps&&l.length)el.append(h("h2","sep","Suas simulações"));
   if(simRuim)el.append(h("p","neg","Simulações salvas ilegíveis neste aparelho; nada foi apagado nem sobrescrito."));
-  if(!l.length)return el.append(h("div","vazio",null,h("b",null,"Nenhuma simulação"),h("span",null,"Toque em Simular em um card, escreva quanto colocaria e acompanhe aqui. Nenhum dinheiro real é usado.")));
+  if(!l.length)return el.append(h("div","vazio sep",null,h("b",null,"Nenhuma simulação em andamento"),h("span",null,E.publico?"Quando uma moeda passar no filtro, toque em Simular no card e acompanhe aqui.":"Toque em Simular em uma ação, escreva quanto colocaria e acompanhe aqui. Nenhum dinheiro real é usado.")));
   const gs=()=>JSON.stringify(l.map(s=>[s.ult?s.ult.g:null,s.ent||null])),antes=gs(),rs=l.map(s=>s.fim?(vale(s)?s.fim:null):resultado(s));
   // grava só quando um resultado mudou, relendo o aparelho, para não pisar no que outra aba criou
   if(gs()!==antes){
     const m=lerSims(),novo=new Map(l.map(s=>[chaveSim(s),s]));m.forEach(s=>{const n=novo.get(chaveSim(s));if(n){s.ult=n.ult;s.ent=n.ent}});gravarSims(m)}
   const enc=l.filter(s=>s.fim),fe=enc.filter(s=>vale(s)&&typeof s.fim.g==="number");
-  const com=l.map((s,i)=>[s.valor,rs[i]?.g]).filter(([v])=>valorOk(v)),med=com.filter(([,g])=>typeof g==="number"),soma=(c,f)=>reais(c.reduce((t,x)=>t+f(x),0)),falta=com.length-med.length;
+  const com=l.map((s,i)=>[s.valor,rs[i]?.g,s.fim]).filter(([v,,f])=>!f&&valorOk(v)),med=com.filter(([,g])=>typeof g==="number"),soma=(c,f)=>reais(c.reduce((t,x)=>t+f(x),0)),falta=com.length-med.length;
   el.append(h("div","res",null,
     ...(com.length?[h("span","tab",null,h("b",null,soma(med.length?med:com,([v])=>v)),falta&&med.length?"colocado nas medidas":"colocado"),h("span","tab",null,h("b",null,med.length?soma(med,([v,g])=>vira(v,g)):"—"),falta?"vale agora, "+falta+" sem medida":"vale agora")]:[]),
-    h("span","tab",null,h("b",null,l.length-enc.length),"abertas"),
-    h("span","tab",null,h("b",null,enc.length),"encerradas"),
-    h("span","tab",null,h("b",null,fe.length?pct(fe.filter(s=>s.fim.g>0).length/fe.length,0):"—"),"acerto (ganho > 0)"),
-    h("span","tab",null,h("b",null,fe.length?pct(fe.reduce((t,s)=>t+s.fim.g,0)/fe.length,0):"—"),"ganho médio")));
+    h("span","tab",null,h("b",null,l.length-enc.length),l.length-enc.length===1?"aberta":"abertas"),
+    ...(enc.length?[h("span","tab",null,h("b",null,enc.length),enc.length===1?"encerrada":"encerradas")]:[]),
+    ...(fe.length?[h("span","tab",null,h("b",null,pct(fe.filter(s=>s.fim.g>0).length/fe.length,0)),"acerto (ganho > 0)"),
+    h("span","tab",null,h("b",null,pct(fe.reduce((t,s)=>t+s.fim.g,0)/fe.length,0)),"ganho médio")]:[])));
   const t=h("table"),hd=h("tr"),tb=h("tbody");
   [["Ativo",""],["Mercado",""],["Aberta",""],["Entrada","d"],["Resultado","d"],["",""]].forEach(([x,c])=>hd.append(h("th",c,x)));
   l.map((s,i)=>[s,rs[i]]).reverse().forEach(([s,r])=>{
@@ -675,20 +702,21 @@ function tudo(){
 }
 // Guia do primeiro acesso: abre sozinho uma vez por aparelho e fica no botão "Como usar"
 const chip=(s,t)=>h("span","sinal "+s,null,h("i",null,FORMA[s]),t||s),li=(a,b)=>h("li",null,null,typeof a==="string"?h("b",null,a):a,h("span",null,b)),um=t=>h("li","um",t),pg=t=>h("p",null,t);
+const resumoTeste=()=>{const r=ramoDe("memecoins")?.papel?.resultado;return r&&typeof r.ganho_medio==="number"&&typeof r.acerto==="number"?"Até hoje "+r.entradas+" passaram e "+Math.round(r.acerto*r.entradas)+" subiram em "+r.horizonte_h+" horas. A média foi "+pct(r.ganho_medio,0)+". A regra segue em teste.":"Essa regra ainda está em teste."};
 const GUIA=[
   ["O que é a ARK",()=>[pg("A ARK acompanha moedas e ações o dia inteiro e mostra o que encontrou."),pg("Ela não compra nem vende nada. Quem decide é sempre você.")]],
   ["O que ela olha",()=>[h("ul",null,null,li("Memecoins","Moedas de internet, nascidas de piadas e modas. Podem dobrar em uma hora e sumir na seguinte."),
     li("Ações EUA","Partes de empresas grandes, como Apple e Amazon. Quem tem uma ação é dono de uma fração da empresa."),li("B3","O mesmo, na bolsa brasileira: Petrobras, Vale, Itaú."))]],
   ["O que cada etiqueta diz",()=>[h("ul",null,null,li(chip("COMPRAR"),"Passou em tudo o que a ARK exige."),li(chip("COMPRAR","ALTA"),"Só em ações: o preço vem subindo. Ainda não é motivo para comprar."),
     li(chip("AGUARDAR"),"Não é hora de entrar."),li(chip("EVITAR"),"Tem sinais de golpe. Fique longe."),li("sem sinal","A regra não achou nada nessa ação."))]],
-  ["Quando uma memecoin é oportunidade",()=>[pg("Só quando tudo isto é verdade ao mesmo tempo:"),h("ul",null,null,um("Nenhum sinal de golpe nas primeiras compras."),um("Pelo menos 100 negociações: tem movimento de verdade."),
-    um("US$ 15 mil ou mais no caixa da moeda. Sem isso, você compra e não consegue vender.")),pg("Sinal de golpe é, por exemplo, poucas pessoas comprarem quase tudo no começo, ou muitas pagarem o mesmo valor, como robôs. Essa regra ainda está em teste.")]],
+  ["O que a ARK exige de uma memecoin",()=>[pg("Só quando tudo isto é verdade ao mesmo tempo:"),h("ul",null,null,um("Nenhum sinal de golpe nas primeiras compras."),um("Pelo menos 100 negociações: tem movimento de verdade."),
+    um("US$ 15 mil ou mais no caixa da moeda. Sem isso, você compra e não consegue vender.")),pg("Sinal de golpe é, por exemplo, poucas pessoas comprarem quase tudo no começo, ou muitas pagarem o mesmo valor, como robôs. "+resumoTeste())]],
   ["O que faz uma ação ficar em ALTA",()=>[h("ul",null,null,um("O preço está acima da média dos últimos 20 e dos últimos 50 dias de bolsa. Ou seja: vem subindo."),um("O RSI está entre 40 e 60. Ele é um termômetro de 0 a 100: perto de 0 está frio, perto de 100 está quente demais.")),
     pg("Se faltar alguma coisa, o card diz o quê. Testamos essa regra em 19 anos de bolsa: ela não ganhou da média do mercado. Por isso o card diz ALTA, e não COMPRAR.")]],
   ["Como saber se ela acerta",()=>[pg("“Acerto medido” é a nota da ARK: de cada 100 avisos iguais, quantos se confirmaram."),pg("“Base” é o que acontece mesmo sem aviso. Se a nota não passa da base, o card diz “não separa”: esse aviso ainda não ajuda a escolher."),
     pg("“Sem amostra” quer dizer que a ARK ainda não tem essa nota para aquele aviso.")]],
-  ["Treine sem arriscar dinheiro",()=>[pg("Toque em Simular, escreva quanto colocaria e acompanhe na aba Simulações. Você descobre se teria ganhado ou perdido sem gastar nada."),
-    ...(E.publico?[pg("Nesta conta, a simulação vale para memecoins.")]:[]),...calculadora("valor-guia",{liq_usd:15000},"memecoins")]],
+  ["Treine sem arriscar dinheiro",()=>[pg("Na aba Simulações, escolha uma moeda que a ARK já testou e veja na hora quanto o seu dinheiro teria virado."),
+    ...(E.publico?[]:[pg("Nas ações, toque em Simular no card e acompanhe os próximos dias.")]),...calculadora("valor-guia",{liq_usd:15000},"memecoins")]],
 ];
 function guia(n=0){
   const dir=n<passo?-1:1;passo=n;
@@ -702,7 +730,7 @@ function guia(n=0){
 $("guia").onclose=()=>{try{localStorage.setItem("ark.guia","1")}catch(e){}};
 $("ajuda").onclick=()=>{if(E&&E.ramos)guia()};
 // recarga automática: não recria a tela enquanto a pessoa mexe no painel da simulação
-function atualizar(){if(simAberta&&document.activeElement?.closest(".painel"))saude();else tudo();abertura();primeiraVez()}
+function atualizar(){if(document.activeElement?.closest(".painel"))saude();else tudo();abertura();primeiraVez()}
 let guiaVisto=false,passo=0;
 function primeiraVez(){if(abrindo||guiaVisto||!E||!E.ramos)return;guiaVisto=true;try{if(localStorage.getItem("ark.guia"))return}catch(e){return}guia()}
 if(E||window.CARREGANDO)atualizar();else tudo();
