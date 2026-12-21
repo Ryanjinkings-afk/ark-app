@@ -23,6 +23,8 @@ const titulo=el("div","display:flex;align-items:center;gap:12px;line-height:1.1"
 const logo=el("img","width:72px;height:72px");logo.src="marca/ark-simbolo.svg";logo.alt="";
 // a arca balança devagar, como na água
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches)logo.animate([{transform:"rotate(-2.5deg)"},{transform:"rotate(2.5deg) translateY(2px)"}],{duration:3200,direction:"alternate",iterations:Infinity,easing:"ease-in-out"});
+const mar=el("div","width:min(320px,100%);height:12px;margin:-16px 0 -12px;background:url(marca/onda.svg) repeat-x");
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)mar.animate([{backgroundPositionX:"0"},{backgroundPositionX:"-240px"}],{duration:9000,iterations:Infinity});
 const nome=el("div","");
 nome.append(el("b","display:block;font-size:28px;font-weight:700;letter-spacing:.14em;font-variation-settings:'wdth' 118","ARK"),
   el("small","display:block;margin-top:4px;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#9aa0a9","Market Intelligence"));
@@ -49,7 +51,7 @@ function modo(c){criando=c;msg.textContent="";
   if(c)senha.minLength=8;else senha.removeAttribute("minlength");
   esqueci.style.display=c?"none":"";uso.style.display=c?"":"none"}
 trocar.onclick=()=>{modo(!criando);email.focus()};
-form.append(email,senha,entrar,trocar,uso,esqueci);modo(false);caixa.append(form,msg);tela.append(titulo,oque,caixa);
+form.append(email,senha,entrar,trocar,uso,esqueci);modo(false);caixa.append(form,msg);tela.append(titulo,mar,oque,caixa);
 if(recuperar){email.remove();email.required=false;esqueci.remove();trocar.remove();uso.remove();senha.placeholder="nova senha";senha.autocomplete="new-password";senha.minLength=8;senha.setAttribute("aria-label","Nova senha");entrar.textContent="Salvar senha"}
 
 esqueci.onclick=async()=>{
@@ -70,7 +72,7 @@ if(topo&&topo.classList.contains("barra"))sair.style.cssText+=";font-size:12px;p
 else if(!topo)sair.style.cssText+=";position:fixed;right:16px;bottom:16px;z-index:9998;font-size:12px";
 document.body.append(tela);(topo||document.body).append(sair);
 
-function mostrar(texto,comForm){msg.textContent=texto||"";form.style.display=comForm?"flex":"none";tela.style.display="flex";sair.style.display=comForm?"none":""}
+function mostrar(texto,comForm){window.LOGIN=!!comForm;window.CARREGANDO=!comForm;msg.textContent=texto||"";form.style.display=comForm?"flex":"none";tela.style.display="flex";sair.style.display=comForm?"none":""}
 
 form.onsubmit=async ev=>{
   ev.preventDefault();entrar.disabled=true;msg.textContent="";
