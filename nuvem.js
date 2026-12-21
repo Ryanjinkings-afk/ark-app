@@ -9,6 +9,11 @@ const cab=t=>Object.assign({apikey:KEY,"Content-Type":"application/json"},t?{Aut
 const sessao=()=>{try{return JSON.parse(localStorage.getItem(CH))}catch(e){return null}};
 const guardar=s=>s?localStorage.setItem(CH,JSON.stringify(s)):localStorage.removeItem(CH);
 
+// volta do e-mail de "esqueci a senha": o Supabase devolve o token no hash; sai da barra antes de o app usar o hash como aba
+const volta=new URLSearchParams(location.hash.slice(1));
+const recuperar=volta.get("type")==="recovery"?volta.get("access_token"):null;
+if(volta.has("access_token")||volta.has("error_description"))history.replaceState(null,"",location.pathname);
+
 const css=(el,s)=>{el.style.cssText=s;return el};
 const el=(tag,s,txt)=>{const e=css(document.createElement(tag),s);if(txt)e.textContent=txt;return e};
 // Mesmo sistema visual do app: preto, cromo, aço, cantos retos, Saira, escala 4/8/12/16/24/32 e a marca do cabeçalho.
@@ -28,7 +33,23 @@ const senha=el("input",email.style.cssText);
 senha.type="password";senha.required=true;senha.placeholder="senha";senha.autocomplete="current-password";senha.setAttribute("aria-label","Senha");
 const entrar=el("button","font:inherit;font-weight:600;letter-spacing:.04em;color:#000;background:#e6e8eb;border:0;border-radius:0;height:44px;margin-top:4px;cursor:pointer","Entrar");
 entrar.type="submit";
-form.append(email,senha,entrar);caixa.append(form,msg);tela.append(titulo,caixa);
+const oque=el("p","margin:0;color:#e6e8eb;text-align:center;max-width:320px","Vigia memecoins, ações dos EUA e da B3 e mede o acerto de cada sinal.");
+const esqueci=el("button","font:inherit;font-size:14px;color:#9aa0a9;background:none;border:0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px","Esqueci a senha");
+esqueci.type="button";
+const pedir=el("p","margin:0;color:#9aa0a9;font-size:14px;text-align:center","Sem acesso? Peça acesso ao administrador.");
+form.append(email,senha,entrar,esqueci,pedir);caixa.append(form,msg);tela.append(titulo,oque,caixa);
+if(recuperar){email.remove();email.required=false;esqueci.remove();pedir.remove();senha.placeholder="nova senha";senha.autocomplete="new-password";senha.minLength=8;senha.setAttribute("aria-label","Nova senha");entrar.textContent="Salvar senha"}
+
+esqueci.onclick=async()=>{
+  if(!email.value||!email.checkValidity()){msg.textContent="Escreva o seu e-mail acima.";email.focus();return}
+  esqueci.disabled=true;
+  try{
+    const r=await fetch(API+"/auth/v1/recover?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:cab(),body:JSON.stringify({email:email.value.trim()})});
+    // resposta neutra, inclusive no 429: não revela quem tem conta
+    msg.textContent=r.status>=500?"Não foi possível enviar agora.":"Se o e-mail tiver acesso, enviamos um link para criar uma senha nova.";
+  }catch(e){msg.textContent="Sem conexão. Tente de novo."}
+  esqueci.disabled=false;
+};
 // Sair e o aviso de dado velho moram no cabeçalho da página (.saude no app, .barra no painel); fixo no canto só se não houver cabeçalho
 const topo=document.querySelector("header .saude,header.barra");  // no painel, .saude também é a lista de saúde
 const sair=el("button","font:inherit;font-size:inherit;color:#9aa0a9;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:none","Sair");
@@ -41,6 +62,14 @@ function mostrar(texto,comForm){msg.textContent=texto||"";form.style.display=com
 
 form.onsubmit=async ev=>{
   ev.preventDefault();entrar.disabled=true;msg.textContent="";
+  if(recuperar){
+    try{
+      const r=await fetch(API+"/auth/v1/user",{method:"PUT",headers:cab(recuperar),body:JSON.stringify({password:senha.value})});
+      if(r.ok){guardar(null);location.reload();return}
+      msg.textContent="Senha não salva. Use ao menos 8 caracteres ou peça um link novo.";
+    }catch(e){msg.textContent="Sem conexão. Tente de novo."}
+    entrar.disabled=false;return;
+  }
   try{
     const r=await fetch(API+"/auth/v1/token?grant_type=password",{method:"POST",headers:cab(),body:JSON.stringify({email:email.value.trim(),password:senha.value})});
     if(r.ok){const j=await r.json();guardar({t:j.access_token,r:j.refresh_token});senha.value="";mostrar("Carregando…",false);carregar()}
@@ -70,12 +99,17 @@ async function carregar(jaRenovou){
   ocupado=true;
   try{await buscar(jaRenovou)}finally{ocupado=false}
 }
+// o app pede só o que desenha; o painel pede o estado inteiro
+let inteiro=!!(topo&&topo.classList.contains("barra"));
+const PARTES="atualizado_utc,versao:conteudo->versao,gerado_utc:conteudo->gerado_utc,ramos:conteudo->ramos,radar:conteudo->radar,estado:conteudo->scanner->estado";
+const montar=l=>inteiro?l.conteudo:{versao:l.versao,gerado_utc:l.gerado_utc,ramos:l.ramos,radar:l.radar,scanner:{estado:l.estado}};
 async function buscar(jaRenovou){
   const s=sessao();
-  if(!s||!s.t){mostrar(null,true);return}
+  if(!s||!s.t){if(form.style.display==="none")mostrar(null,true);return}  // não apaga a mensagem de quem já está no formulário
   let r;
-  try{r=await fetch(API+"/rest/v1/estado?id=eq.1&select=conteudo,atualizado_utc",{headers:cab(s.t)})}
+  try{r=await fetch(API+"/rest/v1/estado?id=eq.1&select="+(inteiro?"conteudo,atualizado_utc":PARTES),{headers:cab(s.t)})}
   catch(e){avisar("Dados desatualizados: nuvem sem resposta");return}
+  if(r.status===400&&!inteiro){inteiro=true;return buscar(jaRenovou)}  // recorte recusado: volta ao estado inteiro, não trava a tela
   if(r.status===401){
     if(!jaRenovou&&await renovar(s))return buscar(true);
     guardar(null);mostrar(null,true);return;
@@ -84,14 +118,15 @@ async function buscar(jaRenovou){
   const l=await r.json();
   if(!l.length){mostrar("Seu acesso ainda não foi liberado.",false);return}
   tela.style.display="none";sair.style.display="";
-  window.ESTADO=l[0].conteudo;
+  window.ESTADO=montar(l[0]);
   try{E=window.ESTADO}catch(e){}  // `let E` do script principal
   if(typeof tudo==="function")tudo();
   const idade=(Date.now()-Date.parse(l[0].atualizado_utc))/60000;
   avisar(idade>15?"Dados desatualizados: o notebook está parado há "+Math.round(idade)+" min":"");
 }
 
-mostrar(sessao()?"Carregando…":null,!sessao());
+if(recuperar){mostrar("Crie a sua senha nova.",true);return}
+mostrar(volta.get("error_description")?"Esse link não vale mais. Peça outro.":sessao()?"Carregando…":null,!sessao());
 carregar();
 setInterval(()=>{if(!document.hidden)carregar()},60000);
 })();

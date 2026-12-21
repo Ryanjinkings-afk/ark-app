@@ -221,6 +221,7 @@ code{font-family:var(--mono);font-size:var(--f1);background:var(--graf);padding:
 </header>
 <div class="casca">
 <nav aria-label="Seções">
+  <div class="grupo"><a href="index.html">Voltar ao app</a></div>
   <div class="grupo"><span>Operação</span>
     <a href="#central">Central</a>
     <a href="#alertas">Alertas e scanner <span class="n tab" id="nAlertas"></span></a>
@@ -253,7 +254,7 @@ code{font-family:var(--mono);font-size:var(--f1);background:var(--graf);padding:
 
 <section id="v-alertas" hidden>
   <h1>Alertas e scanner</h1>
-  <p class="intro">A cada 5 minutos o scanner lê os tokens novos da pump.fun que têm perfil no DEX Screener, passa o detector e avisa no Telegram em crítico, alto ou aguardar. Nunca compra nem vende.</p>
+  <p class="intro">A cada 5 minutos o scanner lê os tokens novos da pump.fun que têm perfil no DEX Screener e passa o detector. Nunca compra nem vende.</p>
   <div class="filtros" id="filtroTok"><button aria-pressed="true" data-f="todos">Todos</button><button aria-pressed="false" data-f="risco">Crítico e alto</button><button aria-pressed="false" data-f="AVALIADO">Avaliados</button><button aria-pressed="false" data-f="nao">Não avaliados</button></div>
   <div class="rolar"><table class="pilha"><thead><tr><th>Veredito</th><th>Token</th><th class="num">Nota</th><th>Motivo</th><th class="num">Visto</th></tr></thead><tbody id="tokens"></tbody></table></div>
   <div class="bloco"><h2>Enviados ao Telegram</h2><div id="enviados"></div></div>
@@ -360,7 +361,7 @@ code{font-family:var(--mono);font-size:var(--f1);background:var(--graf);padding:
 
 <section id="v-custos" hidden>
   <h1 id="custoTitulo">Custos e cotas</h1>
-  <p class="intro">Modo grátis (DEC-014). O teto de R$ 200 é limite, não meta. Em 80% da cota da Helius as coletas e o scanner pausam sozinhos.</p>
+  <p class="intro">Modo grátis (DEC-014). O teto de R$ 200 é limite, não meta. Coletas de fundo da Helius pausam pelo ritmo do mês (80% no último dia); o scanner usa a reserva Alchemy quando a cota acaba.</p>
   <div id="medidas"></div>
   <div class="bloco"><h2>Todas as fontes</h2><div id="fontes"></div></div>
   <div class="bloco"><h2>Créditos da Helius por dia</h2><div class="dias" id="dias"></div></div>
@@ -398,7 +399,9 @@ const num=n=>n==null?"—":Number(n).toLocaleString("pt-BR");
 const MINT=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const dex=m=>MINT.test(m)?`https://dexscreener.com/solana/${m}`:"#";
 const copiar=e=>`<button class="btn cp" data-c="${esc(e)}">Copiar endereço</button>`;
-const ha=iso=>{if(!iso)return"—";const t=Date.parse(iso);if(isNaN(t))return"—";const s=(Date.now()-t)/1000;
+// o dado não pode ser do futuro: num aparelho com o relógio atrasado, vale a hora em que o estado foi gerado
+const agoraMs=()=>Math.max(Date.now(),Date.parse(E&&E.gerado_utc)||0);
+const ha=iso=>{if(!iso)return"—";const t=Date.parse(iso);if(isNaN(t))return"—";const s=(agoraMs()-t)/1000;
   if(s<60)return"agora";if(s<3600)return`há ${Math.round(s/60)} min`;if(s<86400)return`há ${Math.round(s/3600)} h`;return new Date(t).toLocaleDateString("pt-BR")};
 const pctTxt=v=>v==null?"—":(100*v).toLocaleString("pt-BR",{maximumFractionDigits:0})+"%";
 const hora=iso=>{if(!iso)return"—";const d=new Date(iso);return isNaN(d)?"—":d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",","")};
@@ -410,16 +413,21 @@ const classe=t=>t.situacao==="AVALIADO"?(t.nivel||"baixo"):t.situacao==="ERRO"?"
 const motivo=t=>{const r=t.resumo||"";if(t.situacao==="AVALIADO")return r?r.split("; ")[0]:"Nenhum sinal relevante";
   if(/assinaturas/.test(r))return"Movimento demais para ler a criação";if(/nenhuma compra/.test(r))return"Formato de compra que o leitor não reconhece";
   if(/coleta incompleta/.test(r))return"Faltaram transações na leitura";if(/teto/.test(r))return"Limite diário de créditos atingido";return r||"—"};
-const RESULTADO={0:"ok",267009:"rodando",267011:"ainda não rodou",3221225786:"interrompida",2147946720:"recusada pelo Windows",2147942402:"arquivo não encontrado"};
+const RESULTADO={0:"ok",267009:"rodando",267011:"ainda não rodou",3221225786:"interrompida",2147946720:"novo início recusado pelo Windows",2:"chamada inválida",3:"pulada: a anterior ainda rodava",4:"estourou o limite de tempo",5:"terminou sem registrar o código",6:"estourou o limite e não encerrou",2147942402:"arquivo não encontrado"};
 
 let E=window.ESTADO||null;
 const T=()=>(E&&E.scanner&&E.scanner.tokens)||[];
 
+// estado do scanner: decidido em exportar_estado.estado_scanner; aqui só o vencimento, pelo relógio da tela
+const scan=()=>{const sc=(E&&E.scanner)||{};let e=sc.estado||{nivel:"off",texto:"sem estado"};
+  if(e.vence_utc&&agoraMs()>Date.parse(e.vence_utc))e={nivel:"mal",texto:"parado "+ha(sc.ultimo_ciclo)};
+  return{nivel:e.nivel,pausada:e.helius_pausada,texto:e.texto.charAt(0).toUpperCase()+e.texto.slice(1)+(e.texto==="rodando"?", "+ha(sc.ultimo_ciclo):"")}};
+
 // N1: barra de estado
 const barra=()=>{const c=[];
   if(!E){$("barra").innerHTML=`<div class="cel mal"><span>Dados do sistema</span><b>Dados não carregaram (servidor local)</b></div>`;return}
-  const sc=E.scanner||{};const ult=sc.ultimo_ciclo;const atraso=ult?(Date.now()-Date.parse(ult))/60000:Infinity;
-  c.push(`<div class="cel ${sc.erro||sc.falhas>0||atraso>12?"mal":""}"><span>Scanner</span><b>${sc.erro?"Leitura falhou":sc.falhas>0?"Falhando: "+esc(sc.erro_ciclo||"erro")+" ("+sc.falhas+" ciclos)":!sc.disponivel?"Desligado":atraso>12?"Parado "+ha(ult):"Rodando, "+ha(ult)}</b></div>`);
+  const es=scan();
+  c.push(`<div class="cel ${es.nivel==="mal"?"mal":""}"><span>Scanner</span><b>${esc(es.texto)}</b></div>`);
   const hoje=new Date().toDateString(),deHoje=t=>new Date(t.visto_utc||0).toDateString()===hoje;  // dia local, não UTC
   const crit=T().filter(t=>t.situacao==="AVALIADO"&&t.nivel==="critico"&&deHoje(t)).length;
   const alto=T().filter(t=>t.situacao==="AVALIADO"&&t.nivel==="alto"&&deHoje(t)).length;
@@ -436,10 +444,10 @@ const barra=()=>{const c=[];
 
 // a Lâmina
 const lamina=()=>{const el=$("lamina");
-  if(E&&E.scanner&&E.scanner.erro){el.className="lamina alto";el.innerHTML=`<p class="veredito">Sem leitura</p><p class="sec">O banco do scanner não pôde ser lido (${esc(E.scanner.erro)}). Os dados abaixo podem estar desatualizados; veja data\\scanner\\scanner.log.</p>`;return}
-  if(!E||!E.scanner||!E.scanner.disponivel){el.className="lamina";el.innerHTML=`<p class="veredito">Aguardando</p><p class="sec">O scanner ainda não gerou dados. Ele roda sozinho a cada 5 minutos; para atualizar agora, rode <code>scripts\\abrir_app.bat</code>.</p>`;return}
+  if(E&&E.scanner&&E.scanner.erro){el.className="lamina alto";el.innerHTML=`<p class="veredito">Sem leitura</p><p class="sec">O banco do scanner não pôde ser lido (${esc(E.scanner.erro)}). Os dados abaixo podem estar desatualizados; veja o registro do scanner.</p>`;return}
+  if(!E||!E.scanner||!E.scanner.disponivel){el.className="lamina";el.innerHTML=`<p class="veredito">Aguardando</p><p class="sec">O scanner ainda não gerou dados. Ele roda sozinho a cada 5 minutos; para atualizar agora, abra o app de novo no computador.</p>`;return}
   const av=T().filter(t=>t.situacao==="AVALIADO");
-  const ordem={critico:0,alto:1,medio:2,baixo:3};const hojeIso=new Date(Date.now()-6*3600e3).toISOString();
+  const ordem={critico:0,alto:1,medio:2,baixo:3};const hojeIso=new Date(agoraMs()-6*3600e3).toISOString();
   const recentes=av.filter(t=>(t.visto_utc||"")>=hojeIso);
   const t=(recentes.slice().sort((a,b)=>(ordem[a.nivel]??9)-(ordem[b.nivel]??9))[0])||av[0];
   if(!t){el.className="lamina";el.innerHTML=`<p class="veredito">Aguardando</p><p class="sec">Nenhum token avaliado ainda. ${T().length} vistos; os outros não puderam ser lidos (veja a fila abaixo).</p>`;return}
@@ -448,7 +456,7 @@ const lamina=()=>{const el=$("lamina");
   el.innerHTML=`<p class="veredito">${esc(VEREDITO[nv]||nv)}</p>
     <div class="token"><span class="simb">${esc(t.simbolo||"sem símbolo")}</span><span class="end">${esc(t.mint)}</span><span class="sec tab">nota ${t.score==null?"—":Number(t.score).toLocaleString("pt-BR",{maximumFractionDigits:0})} de 100</span></div>
     <ul class="motivos">${mot.length?mot.map(m=>`<li>${esc(m)}</li>`).join(""):"<li>Nenhum sinal relevante nas primeiras transações.</li>"}</ul>
-    <div class="acoes">${copiar(t.mint)}<a class="btn" href="${dex(t.mint)}" target="_blank" rel="noopener">Abrir no DEX Screener</a><span class="quando">Lido ${ha(t.avaliado_utc||t.visto_utc)}. Só alerta: a decisão é sua.</span></div>`;
+    <div class="acoes">${copiar(t.mint)}<a class="btn" href="${dex(t.mint)}" target="_blank" rel="noopener">Abrir no DEX Screener</a><span class="quando">Lido ${ha(t.avaliado_utc||t.visto_utc)}. ${t.nao_enviado?esc(t.nao_enviado.charAt(0).toUpperCase()+t.nao_enviado.slice(1)):"Só alerta: a decisão é sua"}.</span></div>`;
   const chave=t.mint+":"+nv;
   if(nv==="critico"){let vistos=[];try{vistos=JSON.parse(localStorage.getItem("mi-lamina")||"[]")}catch(e){}
     if(!vistos.includes(chave)){el.classList.add("chegou");vistos.push(chave);try{localStorage.setItem("mi-lamina",JSON.stringify(vistos.slice(-50)))}catch(e){}}}};
@@ -462,26 +470,27 @@ const fila=()=>{const ts=T().slice(0,10);
   $("fila").innerHTML=ts.length?ts.map(t=>linhaTok(t,false)).join(""):`<tr><td colspan="4" class="vazio">Nenhum token visto ainda. O scanner olha os lançamentos novos a cada 5 minutos.</td></tr>`;
   const h=(E&&E.scanner&&E.scanner.hoje)||{};const tot=Object.values(h).reduce((a,b)=>a+b,0);
   const cr=(E&&E.scanner&&E.scanner.creditos_dia||[])[0];const hoje=new Date().toISOString().slice(0,10);
-  $("hoje").textContent=E?`Hoje: ${tot} vistos, ${h.AVALIADO||0} avaliados, ${(h.PULADO||0)+(h.ERRO||0)} não lidos. Créditos do scanner: ${num(cr&&cr.dia===hoje?cr.usados:0)} de ${num(E.scanner.teto_dia)}.`:""};
+  $("hoje").textContent=E?`Hoje: ${tot} vistos, ${h.AVALIADO||0} avaliados, ${(h.PULADO||0)+(h.ERRO||0)} não lidos. ${scan().pausada?"Cota da Helius esgotada: coleta só pela reserva Alchemy.":`Créditos do scanner: ${num(cr&&cr.dia===hoje?cr.usados:0)} de ${num(E.scanner.teto_dia)}.`}`:""};
 
 let filtroTok="todos";
 const tokens=()=>{const ts=T().filter(t=>filtroTok==="todos"||(filtroTok==="risco"?t.situacao==="AVALIADO"&&["critico","alto"].includes(t.nivel):filtroTok==="nao"?t.situacao!=="AVALIADO":t.situacao===filtroTok));
   $("tokens").innerHTML=ts.length?ts.map(t=>linhaTok(t,true)).join(""):`<tr><td colspan="5" class="vazio">Nada neste filtro.</td></tr>`;
   const al=(E&&E.scanner&&E.scanner.alertas)||[];
   $("enviados").innerHTML=al.length?`<div class="rolar"><table class="pilha"><thead><tr><th>Quando</th><th>Mensagem</th></tr></thead><tbody>${al.map(a=>`<tr><td data-l="Quando" class="tab" style="white-space:nowrap">${hora(a.ts_utc)}</td><td data-l="Mensagem" style="white-space:pre-line">${esc(a.texto)}</td></tr>`).join("")}</tbody></table></div>`
-    :`<p class="vazio">Nenhum alerta enviado ainda. Quando um token passar de alto, a mensagem aparece aqui e no Telegram.</p>`+((E&&E.scanner&&E.scanner.pendentes)?`<p class="nota">${E.scanner.pendentes} alerta(s) esperando reenvio.</p>`:"")};
+    :`<p class="vazio">${E&&E.telegram&&E.telegram.so_oportunidades?"Nenhum alerta enviado.":"Nenhum alerta enviado ainda. Quando um token passar de alto, a mensagem aparece aqui e no Telegram."}</p>`+((E&&E.scanner&&E.scanner.pendentes)?`<p class="nota">${E.scanner.pendentes} alerta(s) esperando reenvio.</p>`:"")};
 $("filtroTok").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filtroTok=b.dataset.f;$("filtroTok").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));tokens()});
 
 const saude=()=>{const ts=(E&&E.tarefas)||[];
   const nomes={ScannerAoVivo:"Scanner",ColetarControles:"Coleta de controles",RotularDesfecho:"Rótulo dos desfechos",PublicarGitHub:"Envio ao GitHub",PublicarGitHub15min:"Envio ao GitHub (15 min)"};
-  $("saude").innerHTML=ts.length?ts.map(x=>{const ok=x.resultado===0||x.resultado===267009;const r=RESULTADO[x.resultado]??("código 0x"+(x.resultado>>>0).toString(16));
+  const es=scan();
+  $("saude").innerHTML=ts.length?ts.map(x=>{if(x.nome==="ScannerAoVivo")return`<li><span>Scanner</span><span class="est ${es.nivel==="ok"?"ok":"mal"}">${esc(es.texto)}</span><small>Última ${hora(x.ultima)}${x.proxima?`, próxima ${hora(x.proxima)}`:""}</small></li>`;const ok=x.resultado===0||x.resultado===267009;const r=RESULTADO[x.resultado]??`código não reconhecido (${x.resultado})`;
     return`<li><span>${esc(nomes[x.nome]||x.nome)}</span><span class="est ${ok?"ok":"mal"}">${esc(r)}</span><small>Última ${hora(x.ultima)}${x.proxima?`, próxima ${hora(x.proxima)}`:""}</small></li>`}).join("")
     :`<li><span class="sec">${E&&E.tarefas_erro?esc(E.tarefas_erro):"Sem dados das tarefas do Windows."}</span></li>`;
   const tg=(E&&E.telegram)||null,al=(E&&E.scanner&&E.scanner.alertas)||[],pend=(E&&E.scanner&&E.scanner.pendentes)||0;
-  if(tg)$("saude").insertAdjacentHTML("afterbegin",`<li><span>Telegram ${esc(tg.bot)}</span><span class="est ${tg.configurado&&!pend?"ok":"mal"}">${!tg.configurado?"sem chave no .env":pend?pend+" na fila de reenvio":"pronto"}</span><small>${al.length?"Último alerta enviado "+hora(al[0].ts_utc):"Nenhum alerta enviado ainda; ele avisa em crítico, alto ou aguardar."}</small></li>`);
-  const ruins=ts.filter(x=>x.resultado!==0&&x.resultado!==267009&&x.resultado!==267011).length;
+  if(tg)$("saude").insertAdjacentHTML("afterbegin",`<li><span>Telegram ${esc(tg.bot)}</span><span class="est ${tg.configurado&&!pend?"ok":"mal"}">${!tg.configurado?"sem chave no .env":pend?pend+" na fila de reenvio":"pronto"}</span><small>${tg.so_oportunidades?"Telegram: só oportunidades":al.length?"Último alerta enviado "+hora(al[0].ts_utc):"Nenhum alerta enviado ainda; ele avisa em crítico, alto ou aguardar."}</small></li>`);
+  const ruins=ts.filter(x=>x.nome!=="ScannerAoVivo"&&x.resultado!==0&&x.resultado!==267009&&x.resultado!==267011).length;
   const crit=T().some(t=>t.situacao==="AVALIADO"&&t.nivel==="critico");
-  $("tothor").textContent=!E?"Sem dados para vigiar ainda.":crit?"Há um crítico na fila. Eu só alerto; quem decide é você.":ruins?`${ruins} rotina${ruins>1?"s":""} com problema. Veja em Rotinas.`:"Tudo em ordem. Eu só alerto; quem decide é você."};
+  $("tothor").textContent=!E?"Sem dados para vigiar ainda.":crit?"Há um crítico na fila. Eu só alerto; quem decide é você.":es.nivel==="mal"?`Scanner: ${es.texto}.`:ruins?`${ruins} rotina${ruins>1?"s":""} com problema. Veja em Rotinas.`:"Tudo em ordem. Eu só alerto; quem decide é você."};
 
 // vigilância
 let filtroCand="0";
@@ -510,7 +519,7 @@ const custos=()=>{const cu=(E&&E.custos)||{};const pct=cu.helius_cota&&cu.helius
   const proj=pct==null?null:pct/dia*diasMes;
   $("medidas").innerHTML=`<div class="medida"><div class="rot"><b>Helius</b><span class="sec tab">${num(cu.helius_mes)} de ${num(cu.helius_cota)} créditos${proj!=null?`, projeção do mês ${Math.round(proj)}%`:""}</span></div>
       <div class="trilho" role="img" aria-label="Cota da Helius usada: ${pct==null?"sem dado":Math.round(pct)+"%"}; pausa em 80%"><i class="${pct>=70?"alto":""}" style="width:${Math.min(100,pct||0)}%"></i><span class="marco" style="left:80%" title="pausa em 80%"></span></div>
-      <p class="nota">A marca em 80% é onde coletas e scanner pausam.${proj>80?" No ritmo atual, a pausa chega antes do fim do mês.":""}</p></div>
+      <p class="nota">${pct>=99.9?"Cota esgotada: a Helius não é usada até o mês virar; o scanner só tem a reserva Alchemy.":"Coletas de fundo pausam pelo ritmo do mês (80% no último dia); o scanner só perde a Helius quando a cota acaba."+(proj>100?" No ritmo atual, a cota acaba antes do fim do mês.":"")}</p></div>
     <div class="medida"><div class="rot"><b>Dinheiro</b><span class="sec tab">R$ ${num(gasto)} de R$ ${num(lim)}</span></div><div class="trilho"><i style="width:${Math.min(100,100*(gasto||0)/lim)}%"></i></div></div>${cu.erro?`<p class="nota">${esc(cu.erro)}</p>`:""}${cu.erro_budget?`<p class="nota">config/budget.json não foi lido: ${esc(cu.erro_budget)}</p>`:""}`;
   const NOME={helius:"Helius",alchemy:"Alchemy",dexscreener:"DEX Screener",rugcheck:"RugCheck",telegram:"Telegram",twelvedata:"Twelve Data",brapi:"brapi",finnhub:"Finnhub",goplus:"GoPlus",birdeye:"Birdeye",madeonsol:"MadeOnSol",solana_tracker:"Solana Tracker"};
   const fs=cu.fontes||[];
@@ -518,8 +527,9 @@ const custos=()=>{const cu=(E&&E.custos)||{};const pct=cu.helius_cota&&cu.helius
     const p=f.cota?100*f.usado/f.cota:null,pa=Number(f.pausa_pct)||null;
     return `<div class="medida"><div class="rot"><b>${esc(NOME[f.servico]||f.servico)}</b><span class="sec tab">${num(f.usado)} ${un} ${per}${f.cota?` de ${num(f.cota)} (${Math.round(p)}%)`:", sem cota publicada"}${f.periodo==="day"?` · ${num(f.mes)} no mês`:""}</span></div>`+
       (f.cota?`<div class="trilho" role="img" aria-label="${esc(NOME[f.servico]||f.servico)}: ${Math.round(p)}% da cota usada${pa?`; pausa em ${pa}%`:""}"><i class="${pa&&p>=pa-10?"alto":""}" style="width:${Math.min(100,p)}%"></i>${pa?`<span class="marco" style="left:${pa}%" title="pausa em ${pa}%"></span>`:""}</div>`:"")+`</div>`}).join(""):`<span class="sec">Sem registros.</span>`;
-  const ds=(cu.helius_dias||[]).slice().reverse();const mx=Math.max(1,...ds.map(x=>x.u||0));
-  $("dias").innerHTML=ds.length?ds.map(x=>`<span class="tab sec">${esc(x.dia.slice(8,10)+"/"+x.dia.slice(5,7))}</span><span class="b" style="width:${Math.max(1,100*(x.u||0)/mx)}%"></span><span class="tab">${num(x.u)}</span>`).join(""):`<span class="sec">Sem registros.</span>`};
+  const lidos=cu.helius_dias||[];  // dia parado entra como zero, senão o gráfico esconde a pausa
+  const ds=lidos.concat(diasEntre(lidos.map(x=>x.dia)).map(dia=>({dia,u:0}))).sort((a,b)=>a.dia<b.dia?-1:1);const mx=Math.max(1,...ds.map(x=>x.u||0));
+  $("dias").innerHTML=ds.length?ds.map(x=>`<span class="tab sec">${esc(x.dia.slice(8,10)+"/"+x.dia.slice(5,7))}</span><span class="b" style="width:${x.u?Math.max(1,100*x.u/mx):0}%"></span><span class="tab">${num(x.u)}</span>`).join(""):`<span class="sec">Sem registros.</span>`};
 
 // registro e acerto (DEC-032)
 const DESF={colapso_72h:["colapso","Colapsou"],sobreviveu_72h:["sobreviveu","Sobreviveu"],indefinido:["indefinido","Indefinido"]};
@@ -527,34 +537,40 @@ const DESF={colapso_72h:["colapso","Colapsou"],sobreviveu_72h:["sobreviveu","Sob
 const p002Txt=p=>p?`lacrada: leitura única em ${p.limite.slice(8,10)}/${p.limite.slice(5,7)}/${p.limite.slice(0,4)} ou com ${p.min_por_grupo} desfechos por grupo (agora A=${p.definidos.A}, B=${p.definidos.B})`:"lacrada";
 const acertoAntigo=r=>{const a=r.alerta,b=r.base,na=a.colapso_72h+a.sobreviveu_72h,nb=b.colapso_72h+b.sobreviveu_72h;
   return a.acerto==null||b.taxa_colapso==null?"sem desfechos":`${pctTxt(a.acerto)} (n=${na}) contra base ${pctTxt(b.taxa_colapso)} (n=${nb})${a.acerto<=b.taxa_colapso?" · não separa":""}`};
+const ddmm=d=>String(d).slice(8,10)+"/"+String(d).slice(5,7);
+// dias (AAAA-MM-DD) que faltam entre o primeiro e o último da lista
+const diasEntre=ds=>{const tem=new Set(ds.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d))),o=[...tem].sort(),f=[];
+  for(let t=Date.parse(o[0]);t<Date.parse(o[o.length-1]);t+=864e5){const d=new Date(t).toISOString().slice(0,10);if(!tem.has(d))f.push(d)}return f};
 const usd=v=>v==null?"—":"US$ "+Number(v).toLocaleString("pt-BR",{maximumFractionDigits:0});
 let filtroReg="todos";
 const registro=()=>{const rg=(E&&E.registro)||{};const ps=rg.previsoes||[],esp=(rg.espera_h||72)*3600e3;
-  const pendente=p=>p.lacrada?Date.parse(p.avaliado_utc)+esp>Date.now():!p.desfecho;  // coorte lacrada: sem desfecho no estado, só o relógio
+  const pendente=p=>p.lacrada?Date.parse(p.avaliado_utc)+esp>agoraMs():!p.desfecho;  // coorte lacrada: sem desfecho no estado, só o relógio
   if(!rg.disponivel){$("regTitulo").textContent=rg.erro?"Registro: leitura falhou":"Registro e acerto";
     $("regFatos").innerHTML="";$("regNota").textContent=rg.erro||"Nenhuma previsão registrada ainda. O scanner registra cada token avaliado.";
     $("regNiveis").innerHTML=$("regPrev").innerHTML="";return}
   const r=rg.resumo,a=r.alerta;
   const pend=ps.filter(pendente);const prox=pend.map(p=>Date.parse(p.avaliado_utc)+esp).filter(t=>!isNaN(t)).sort((x,y)=>x-y)[0];
-  $("regTitulo").textContent=`P-002 ${p002Txt(rg.p002)}`;
+  $("regTitulo").textContent=`Registro: ${ps.length} ${ps.length===1?"previsão":"previsões"}`;
   const n=k=>Object.values(r.niveis).reduce((s,t)=>s+(t[k]||0),0);
   $("regFatos").innerHTML=[[ps.length,"previsões registradas"],[pend.length,"aguardando as 72 h"],[n("colapso_72h"),"colapsaram (regra antiga)"],[n("sobreviveu_72h"),"sobreviveram (regra antiga)"],
     [acertoAntigo(r),"alertas da regra antiga (antes da coorte P-002), contra colapso sem alerta"]].map(f=>`<div><b class="tab ${f[2]||""}${typeof f[0]==="string"?" txt":""}">${typeof f[0]==="string"?esc(f[0]):f[0]}</b><span>${f[1]}</span></div>`).join("");
-  $("regNota").textContent=(prox?`Próximo desfecho ${prox<=Date.now()?"já pode ser conferido (rotina das 21h40)":"em "+hora(new Date(prox).toISOString())}. `:"")+
+  // dias UTC sem nenhuma previsão entre a primeira e a última: o buraco aparece, sem afirmar a causa
+  const buracos=diasEntre(ps.map(p=>String(p.avaliado_utc||"").slice(0,10)));
+  $("regNota").textContent=(buracos.length?`Dias sem registro: ${buracos.map(ddmm).join(", ")}. `:"")+(prox?`Próximo desfecho ${prox<=agoraMs()?"já pode ser conferido (rotina das 21h40)":"em "+hora(new Date(prox).toISOString())}. `:"")+
     `Acerto = colapsos ÷ (colapsos + sobreviventes) entre os alertas; ${a.indefinido} indefinido(s) fora da conta (na leitura pessimista contam como erro). O alerta só vale se acertar bem mais que a base de comparação${r.base.taxa_colapso_pessimista==null?"":" ("+pctTxt(r.base.taxa_colapso_pessimista)+" contando os indefinidos como colapso)"}. Nível de evidência: hipótese até haver casos suficientes por classe.`;
   $("regNiveis").innerHTML=["critico","alto","medio","baixo"].map(k=>{const t=r.niveis[k]||{};return`<tr><td data-l="Nível"><span class="nivel ${k}">${esc(VEREDITO[k])}</span></td>
     ${["previsoes","colapso_72h","sobreviveu_72h","indefinido","pendente"].map((c,i)=>`<td class="num tab" data-l="${["Previsões","Colapsou","Sobreviveu","Indefinido","Aguardando"][i]}">${t[c]||0}</td>`).join("")}
 </tr>`}).join("");
-  const fs=ps.filter(p=>filtroReg==="todos"||(filtroReg==="alerta"?["alto","critico"].includes(p.nivel):filtroReg==="pend"?pendente(p):!pendente(p)))
+  const fs=ps.filter(p=>filtroReg==="todos"||(filtroReg==="alerta"?["alto","critico"].includes(p.nivel):filtroReg==="pend"?pendente(p):!!p.desfecho))
     .slice().sort((x,y)=>(y.avaliado_utc||"").localeCompare(x.avaliado_utc||""));
-  $("regPrev").innerHTML=fs.length?fs.map(p=>{const t0=Date.parse(p.avaliado_utc),fr=Math.max(0,Math.min(1,(Date.now()-t0)/esp));const d=DESF[p.desfecho];
-    const resta=Math.max(0,t0+esp-Date.now())/3600e3;
+  $("regPrev").innerHTML=fs.length?fs.map(p=>{const t0=Date.parse(p.avaliado_utc),fr=Math.max(0,Math.min(1,(agoraMs()-t0)/esp));const d=DESF[p.desfecho];
+    const resta=Math.max(0,t0+esp-agoraMs())/3600e3;
     return`<tr><td data-l="Nível">${p.lacrada?`<span class="sec">lacrada</span>`:`<span class="nivel ${esc(p.nivel)}">${esc(VEREDITO[p.nivel]||p.nivel)}</span>`}</td>
     <td data-l="Token"><a href="${dex(p.mint)}" target="_blank" rel="noopener">${esc(p.simbolo||curto(p.mint))}</a> <span class="end sec">${esc(curto(p.mint))}</span></td>
     <td class="num tab" data-l="Nota">${p.score==null?"—":Math.round(p.score)}</td><td data-l="Registrado" class="tab">${hora(p.avaliado_utc)}</td>
     <td class="num tab" data-l="Liquidez">${usd(p.liq_usd)}</td>
     <td data-l="72 h"><div class="t72 ${d?d[0]:""}" role="img" aria-label="${d?"conferido":Math.round(fr*100)+"% das 72 h"}"><i style="width:${d?100:fr*100}%"></i></div></td>
-    <td data-l="Desfecho">${d?`<span class="desf ${d[0]}">${d[1]}</span>`:`<span class="sec tab">${resta>0?"faltam "+(resta>=1?Math.ceil(resta)+" h":"minutos"):"conferindo"}</span>`}</td></tr>`}).join("")
+    <td data-l="Desfecho">${d?`<span class="desf ${d[0]}">${d[1]}</span>`:`<span class="sec tab">${p.lacrada?"lacrada":resta>0?"faltam "+(resta>=1?Math.ceil(resta)+" h":"minutos"):"conferindo"}</span>`}</td></tr>`}).join("")
     :`<tr><td colspan="7" class="vazio">Nada neste filtro.</td></tr>`};
 // entradas simuladas (piloto no papel)
 const pctG=v=>v==null?"—":(v>0?"+":"")+(100*v).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
@@ -588,9 +604,10 @@ const agentes=()=>{const d=(E&&E.agentes)||{};
 
 // rotinas
 const rotinas=()=>{const ts=(E&&E.tarefas)||[];
-  $("tarefas").innerHTML=ts.length?ts.map(x=>{const ok=x.resultado===0||x.resultado===267009;const r=RESULTADO[x.resultado]??("código 0x"+(x.resultado>>>0).toString(16));
+  const es=scan();
+  $("tarefas").innerHTML=ts.length?ts.map(x=>{const sc=x.nome==="ScannerAoVivo";const ok=sc?es.nivel==="ok":x.resultado===0||x.resultado===267009;const r=sc?es.texto:RESULTADO[x.resultado]??`código não reconhecido (${x.resultado})`;
     return`<tr><td data-l="Tarefa">${esc(x.nome)}</td><td data-l="Última" class="tab">${hora(x.ultima)}</td><td data-l="Resultado"><span class="est ${ok?"ok":"mal"}">${esc(r)}</span></td><td data-l="Próxima" class="tab">${hora(x.proxima)}</td></tr>`}).join("")
-    :`<tr><td colspan="4" class="vazio">${E&&E.tarefas_erro?esc(E.tarefas_erro):"Sem dados das tarefas. Rode scripts\\abrir_app.bat no Windows."}</td></tr>`};
+    :`<tr><td colspan="4" class="vazio">${E&&E.tarefas_erro?esc(E.tarefas_erro):"Sem dados das tarefas do Windows."}</td></tr>`};
 $("bats").innerHTML=[["abrir_app.bat","Atualiza os dados e abre este app","não"],["scanner_ao_vivo.bat","Scanner numa janela (Ctrl+C para parar)","sim, grátis"],["agendar_scanner.bat","Agenda o scanner a cada 5 min, sem janela","não"],["desagendar_scanner.bat","Remove o agendamento do scanner","não"],["coletar_controles.bat","Casos de controle para a calibração","sim, grátis"],["rotular_desfecho.bat","Rótulo dos casos depois de 72 h","sim, grátis"],["teste_telegram.bat","Manda uma mensagem de teste ao bot","sim, grátis"],["testar_windows.bat","Roda todos os testes","não"]]
   .map(b=>`<tr><td data-l="Arquivo"><span class="end">${b[0]}</span></td><td data-l="Para quê">${esc(b[1])}</td><td data-l="Rede">${b[2]}</td></tr>`).join("");
 
