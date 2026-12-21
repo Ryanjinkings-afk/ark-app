@@ -1,6 +1,7 @@
 // Modo nuvem: só age fora de localhost (GitHub Pages). Login com e-mail e senha (Supabase Auth) e leitura do
 // estado publicado pelo notebook. A chave abaixo é a publicável (pública por desenho); o acesso real é decidido
-// pela RLS da tabela `estado` (só e-mails em `membros`). Sem innerHTML e sem supabase-js.
+// pela RLS da tabela `estado`: quem está em `membros` lê a linha 1 (completa); quem criou a própria conta, a 2 (aberta).
+// Sem innerHTML e sem supabase-js.
 (function(){
 const h=location.hostname;
 if(!h||h==="localhost"||h==="127.0.0.1"||h==="[::1]")return;
@@ -19,7 +20,7 @@ const el=(tag,s,txt)=>{const e=css(document.createElement(tag),s);if(txt)e.textC
 // Mesmo sistema visual do app: preto, cromo, aço, cantos retos, Saira, escala 4/8/12/16/24/32 e a marca do cabeçalho.
 const tela=el("div","position:fixed;inset:0;z-index:9999;background:#000;color:#e6e8eb;font:16px/1.5 Saira,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:24px;text-align:left");
 const titulo=el("div","display:flex;align-items:center;gap:12px;line-height:1.1");
-const logo=el("img","width:56px;height:56px");logo.src="marca/arkx-simbolo.png";logo.alt="";
+const logo=el("img","width:72px;height:72px");logo.src="marca/ark-simbolo.svg";logo.alt="";
 const nome=el("div","");
 nome.append(el("b","display:block;font-size:28px;font-weight:700;letter-spacing:.14em;font-variation-settings:'wdth' 118","ARK"),
   el("small","display:block;margin-top:4px;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#9aa0a9","Market Intelligence"));
@@ -33,12 +34,21 @@ const senha=el("input",email.style.cssText);
 senha.type="password";senha.required=true;senha.placeholder="senha";senha.autocomplete="current-password";senha.setAttribute("aria-label","Senha");
 const entrar=el("button","font:inherit;font-weight:600;letter-spacing:.04em;color:#000;background:#e6e8eb;border:0;border-radius:0;height:44px;margin-top:4px;cursor:pointer","Entrar");
 entrar.type="submit";
-const oque=el("p","margin:0;color:#e6e8eb;text-align:center;max-width:320px","Vigia memecoins, ações dos EUA e da B3 e mede o acerto de cada sinal.");
+const oque=el("p","margin:0;color:#e6e8eb;text-align:center;max-width:320px","Acompanha memecoins, ações dos EUA e da B3 e mostra o acerto medido de cada sinal.");
 const esqueci=el("button","font:inherit;font-size:14px;color:#9aa0a9;background:none;border:0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px","Esqueci a senha");
 esqueci.type="button";
-const pedir=el("p","margin:0;color:#9aa0a9;font-size:14px;text-align:center","Sem acesso? Peça acesso ao administrador.");
-form.append(email,senha,entrar,esqueci,pedir);caixa.append(form,msg);tela.append(titulo,oque,caixa);
-if(recuperar){email.remove();email.required=false;esqueci.remove();pedir.remove();senha.placeholder="nova senha";senha.autocomplete="new-password";senha.minLength=8;senha.setAttribute("aria-label","Nova senha");entrar.textContent="Salvar senha"}
+const trocar=el("button","font:inherit;font-weight:600;color:#e6e8eb;background:none;border:1px solid #2c3036;border-radius:0;height:44px;cursor:pointer","Criar conta");
+trocar.type="button";
+const uso=el("p","margin:0;color:#9aa0a9;font-size:14px;text-align:center","O e-mail serve só para o seu acesso.");
+let criando=false;
+function modo(c){criando=c;msg.textContent="";
+  entrar.textContent=c?"Criar conta":"Entrar";trocar.textContent=c?"Já tenho conta":"Criar conta";
+  senha.placeholder=c?"crie uma senha (8 ou mais caracteres)":"senha";senha.autocomplete=c?"new-password":"current-password";
+  if(c)senha.minLength=8;else senha.removeAttribute("minlength");
+  esqueci.style.display=c?"none":"";uso.style.display=c?"":"none"}
+trocar.onclick=()=>{modo(!criando);email.focus()};
+form.append(email,senha,entrar,trocar,uso,esqueci);modo(false);caixa.append(form,msg);tela.append(titulo,oque,caixa);
+if(recuperar){email.remove();email.required=false;esqueci.remove();trocar.remove();uso.remove();senha.placeholder="nova senha";senha.autocomplete="new-password";senha.minLength=8;senha.setAttribute("aria-label","Nova senha");entrar.textContent="Salvar senha"}
 
 esqueci.onclick=async()=>{
   if(!email.value||!email.checkValidity()){msg.textContent="Escreva o seu e-mail acima.";email.focus();return}
@@ -46,7 +56,7 @@ esqueci.onclick=async()=>{
   try{
     const r=await fetch(API+"/auth/v1/recover?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:cab(),body:JSON.stringify({email:email.value.trim()})});
     // resposta neutra, inclusive no 429: não revela quem tem conta
-    msg.textContent=r.status>=500?"Não foi possível enviar agora.":"Se o e-mail tiver acesso, enviamos um link para criar uma senha nova.";
+    msg.textContent=r.status>=500?"Não foi possível enviar agora.":"Se o e-mail tiver conta, enviamos um link para criar uma senha nova.";
   }catch(e){msg.textContent="Sem conexão. Tente de novo."}
   esqueci.disabled=false;
 };
@@ -67,6 +77,18 @@ form.onsubmit=async ev=>{
       const r=await fetch(API+"/auth/v1/user",{method:"PUT",headers:cab(recuperar),body:JSON.stringify({password:senha.value})});
       if(r.ok){guardar(null);location.reload();return}
       msg.textContent="Senha não salva. Use ao menos 8 caracteres ou peça um link novo.";
+    }catch(e){msg.textContent="Sem conexão. Tente de novo."}
+    entrar.disabled=false;return;
+  }
+  if(criando){
+    try{
+      const r=await fetch(API+"/auth/v1/signup?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:cab(),body:JSON.stringify({email:email.value.trim(),password:senha.value})});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.access_token){guardar({t:j.access_token,r:j.refresh_token});senha.value="";try{localStorage.removeItem("ark.guia")}catch(e){}  // conta nova vê o guia mesmo em aparelho já usado
+        mostrar("Carregando…",false);carregar()}
+      else if(r.ok){senha.value="";modo(false);msg.textContent="Conta criada. Confirme pelo link que enviamos ao seu e-mail e depois entre."}
+      else msg.textContent=r.status===429?"Muitas tentativas. Espere um minuto.":j.error_code==="signup_disabled"?"O cadastro está fechado no momento."
+        :j.error_code==="weak_password"?"Senha fraca. Use ao menos 8 caracteres.":"Não foi possível criar a conta. Se você já tem uma, entre.";
     }catch(e){msg.textContent="Sem conexão. Tente de novo."}
     entrar.disabled=false;return;
   }
@@ -101,13 +123,13 @@ async function carregar(jaRenovou){
 }
 // o app pede só o que desenha; o painel pede o estado inteiro
 let inteiro=!!(topo&&topo.classList.contains("barra"));
-const PARTES="atualizado_utc,versao:conteudo->versao,gerado_utc:conteudo->gerado_utc,ramos:conteudo->ramos,radar:conteudo->radar,estado:conteudo->scanner->estado";
-const montar=l=>inteiro?l.conteudo:{versao:l.versao,gerado_utc:l.gerado_utc,ramos:l.ramos,radar:l.radar,scanner:{estado:l.estado}};
+const PARTES="atualizado_utc,publico:conteudo->publico,versao:conteudo->versao,gerado_utc:conteudo->gerado_utc,ramos:conteudo->ramos,radar:conteudo->radar,estado:conteudo->scanner->estado";
+const montar=l=>inteiro?l.conteudo:{publico:l.publico===true,versao:l.versao,gerado_utc:l.gerado_utc,ramos:l.ramos,radar:l.radar,scanner:{estado:l.estado}};
 async function buscar(jaRenovou){
   const s=sessao();
   if(!s||!s.t){if(form.style.display==="none")mostrar(null,true);return}  // não apaga a mensagem de quem já está no formulário
   let r;
-  try{r=await fetch(API+"/rest/v1/estado?id=eq.1&select="+(inteiro?"conteudo,atualizado_utc":PARTES),{headers:cab(s.t)})}
+  try{r=await fetch(API+"/rest/v1/estado?order=id&limit=1&select="+(inteiro?"conteudo,atualizado_utc":PARTES),{headers:cab(s.t)})}
   catch(e){avisar("Dados desatualizados: nuvem sem resposta");return}
   if(r.status===400&&!inteiro){inteiro=true;return buscar(jaRenovou)}  // recorte recusado: volta ao estado inteiro, não trava a tela
   if(r.status===401){
@@ -116,11 +138,12 @@ async function buscar(jaRenovou){
   }
   if(!r.ok){avisar("Dados desatualizados: nuvem sem resposta");return}
   const l=await r.json();
-  if(!l.length){mostrar("Seu acesso ainda não foi liberado.",false);return}
+  if(!l.length){mostrar("Os dados ainda não chegaram. Tente em um minuto.",false);return}
+  if(l[0].conteudo&&l[0].conteudo.publico&&topo&&topo.classList.contains("barra")){location.replace("index.html");return}  // painel técnico: só membros
   tela.style.display="none";sair.style.display="";
   window.ESTADO=montar(l[0]);
   try{E=window.ESTADO}catch(e){}  // `let E` do script principal
-  if(typeof tudo==="function")tudo();
+  if(typeof atualizar==="function")atualizar();else if(typeof tudo==="function")tudo();  // o app também abre o guia do 1º acesso
   const idade=(Date.now()-Date.parse(l[0].atualizado_utc))/60000;
   avisar(idade>15?"Dados desatualizados: o notebook está parado há "+Math.round(idade)+" min":"");
 }
