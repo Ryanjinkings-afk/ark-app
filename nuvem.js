@@ -89,7 +89,7 @@ async function renovar(s){
 
 const nota=el("div",topo?"align-self:center;padding:0 16px;font-size:12px;color:#9aa0a9":"position:fixed;left:16px;bottom:16px;z-index:9998;font-size:12px;color:#9aa0a9");
 nota.hidden=true;(topo||document.body).insertBefore(nota,topo?sair:null);
-function avisar(t){const q=document.getElementById("s-quando");  // index: onde o app já avisa dado velho
+function avisar(t){window.AVISO=t||"";const q=document.getElementById("s-quando");  // index: onde o app já avisa dado velho
   if(q){q.textContent=t||q.textContent;t=""}
   nota.textContent=t||"";nota.hidden=!t}
 

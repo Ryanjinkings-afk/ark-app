@@ -207,9 +207,9 @@ code{font-family:var(--mono);font-size:var(--f1);background:var(--graf);padding:
   .quando{margin-left:0;width:100%}
   table.pilha thead{display:none}
   table.pilha tr{display:grid;padding:var(--e2) 0;border-bottom:1px solid #15171a}
-  table.pilha td{display:flex;justify-content:space-between;gap:var(--e3);border:0;padding:2px 0}
+  table.pilha td{display:flex;justify-content:flex-end;text-align:right;gap:var(--e3);border:0;padding:2px 0}
   .btn,.filtros button{min-height:44px}
-  table.pilha td::before{content:attr(data-l);color:var(--aco);flex:none}
+  table.pilha td::before{content:attr(data-l);color:var(--aco);flex:none;margin-right:auto;text-align:left}
   table.pilha td.vazio{display:block}
 }
 </style>
@@ -243,7 +243,7 @@ code{font-family:var(--mono);font-size:var(--f1);background:var(--graf);padding:
 <main>
 
 <section id="v-central">
-  <div id="lamina"></div>
+  <div id="lamina"><p class="sec">Carregando</p></div>
   <div class="duas">
     <div><h2>Fila do scanner</h2><div class="rolar"><table class="pilha"><thead><tr><th>Veredito</th><th>Token</th><th>Motivo</th><th class="num">Visto</th></tr></thead><tbody id="fila"></tbody></table></div>
       <p class="nota" id="hoje"></p></div>
@@ -400,11 +400,13 @@ const MINT=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const dex=m=>MINT.test(m)?`https://dexscreener.com/solana/${m}`:"#";
 const copiar=e=>`<button class="btn cp" data-c="${esc(e)}">Copiar endereço</button>`;
 // o dado não pode ser do futuro: num aparelho com o relógio atrasado, vale a hora em que o estado foi gerado
-const agoraMs=()=>Math.max(Date.now(),Date.parse(E&&E.gerado_utc)||0);
+// no PC do Ryan o fuso e a hora universal do Windows estão errados; fora dele vale a hora do aparelho
+const LOCAL=["localhost","127.0.0.1","[::1]"].includes(location.hostname),FUSO=LOCAL?{timeZone:"America/Rio_Branco"}:{};
+const agoraMs=()=>Math.max(Date.now()+(LOCAL?+(E&&E.desvio_s)||0:0)*1000,Date.parse(E&&E.gerado_utc)||0);
 const ha=iso=>{if(!iso)return"—";const t=Date.parse(iso);if(isNaN(t))return"—";const s=(agoraMs()-t)/1000;
-  if(s<60)return"agora";if(s<3600)return`há ${Math.round(s/60)} min`;if(s<86400)return`há ${Math.round(s/3600)} h`;return new Date(t).toLocaleDateString("pt-BR")};
+  if(s<60)return"agora";if(s<3600)return`há ${Math.round(s/60)} min`;if(s<86400)return`há ${Math.round(s/3600)} h`;return new Date(t).toLocaleDateString("pt-BR",FUSO)};
 const pctTxt=v=>v==null?"—":(100*v).toLocaleString("pt-BR",{maximumFractionDigits:0})+"%";
-const hora=iso=>{if(!iso)return"—";const d=new Date(iso);return isNaN(d)?"—":d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",","")};
+const hora=iso=>{if(!iso)return"—";const d=new Date(iso);return isNaN(d)?"—":d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",...FUSO}).replace(",","")};
 
 // vocabulário: o que o usuário entende, não o nome interno
 const VEREDITO={critico:"Crítico",alto:"Alto",medio:"Médio",baixo:"Sem sinal"};
@@ -428,7 +430,7 @@ const barra=()=>{const c=[];
   if(!E){$("barra").innerHTML=`<div class="cel mal"><span>Dados do sistema</span><b>Dados não carregaram (servidor local)</b></div>`;return}
   const es=scan();
   c.push(`<div class="cel ${es.nivel==="mal"?"mal":""}"><span>Scanner</span><b>${esc(es.texto)}</b></div>`);
-  const hoje=new Date().toDateString(),deHoje=t=>new Date(t.visto_utc||0).toDateString()===hoje;  // dia local, não UTC
+  const dl=t=>new Date(t).toLocaleDateString("pt-BR",FUSO),hoje=dl(agoraMs()),deHoje=t=>dl(t.visto_utc||0)===hoje;  // dia local, não UTC
   const crit=T().filter(t=>t.situacao==="AVALIADO"&&t.nivel==="critico"&&deHoje(t)).length;
   const alto=T().filter(t=>t.situacao==="AVALIADO"&&t.nivel==="alto"&&deHoje(t)).length;
   c.push(`<div class="cel ${crit?"crit":alto?"alto":""}"><span>Riscos hoje</span><b>${crit?crit+" crítico"+(crit>1?"s":""):alto?alto+" alto"+(alto>1?"s":""):"Nenhum"}</b></div>`);
@@ -469,7 +471,7 @@ const linhaTok=(t,comNota)=>`<tr><td data-l="Veredito"><span class="nivel ${esc(
 const fila=()=>{const ts=T().slice(0,10);
   $("fila").innerHTML=ts.length?ts.map(t=>linhaTok(t,false)).join(""):`<tr><td colspan="4" class="vazio">Nenhum token visto ainda. O scanner olha os lançamentos novos a cada 5 minutos.</td></tr>`;
   const h=(E&&E.scanner&&E.scanner.hoje)||{};const tot=Object.values(h).reduce((a,b)=>a+b,0);
-  const cr=(E&&E.scanner&&E.scanner.creditos_dia||[])[0];const hoje=new Date().toISOString().slice(0,10);
+  const cr=(E&&E.scanner&&E.scanner.creditos_dia||[])[0];const hoje=new Date(agoraMs()).toISOString().slice(0,10);
   $("hoje").textContent=E?`Hoje: ${tot} vistos, ${h.AVALIADO||0} avaliados, ${(h.PULADO||0)+(h.ERRO||0)} não lidos. ${scan().pausada?"Cota da Helius esgotada: coleta só pela reserva Alchemy.":`Créditos do scanner: ${num(cr&&cr.dia===hoje?cr.usados:0)} de ${num(E.scanner.teto_dia)}.`}`:""};
 
 let filtroTok="todos";
@@ -515,7 +517,7 @@ const decs=()=>{const d=(E&&E.decisoes)||{tomadas:[],pendentes:[]};
 const custos=()=>{const cu=(E&&E.custos)||{};const pct=cu.helius_cota&&cu.helius_mes!=null?100*cu.helius_mes/cu.helius_cota:null;
   const gasto=cu.gasto_brl_mes,lim=cu.limite_brl;
   $("custoTitulo").textContent=cu.erro?"Custos: leitura falhou":gasto==null?"Custos: sem registros ainda":`R$ ${num(gasto)} gastos de ${lim==null?"teto desconhecido":"R$ "+num(lim)}`;
-  const dia=new Date().getDate(),diasMes=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
+  const ag=new Date(agoraMs()),dia=ag.getUTCDate(),diasMes=new Date(Date.UTC(ag.getUTCFullYear(),ag.getUTCMonth()+1,0)).getUTCDate();  // a cota vira em UTC
   const proj=pct==null?null:pct/dia*diasMes;
   $("medidas").innerHTML=`<div class="medida"><div class="rot"><b>Helius</b><span class="sec tab">${num(cu.helius_mes)} de ${num(cu.helius_cota)} créditos${proj!=null?`, projeção do mês ${Math.round(proj)}%`:""}</span></div>
       <div class="trilho" role="img" aria-label="Cota da Helius usada: ${pct==null?"sem dado":Math.round(pct)+"%"}; pausa em 80%"><i class="${pct>=70?"alto":""}" style="width:${Math.min(100,pct||0)}%"></i><span class="marco" style="left:80%" title="pausa em 80%"></span></div>

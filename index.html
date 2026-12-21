@@ -40,6 +40,7 @@ header{position:sticky;top:0;z-index:5;background:var(--obs);border-bottom:1px s
 .marca b{display:block;font-size:var(--f5);font-weight:700;letter-spacing:.14em;font-variation-settings:"wdth" 118}
 .marca small{display:block;margin-top:2px;font-size:11px;font-weight:400;letter-spacing:.32em;text-transform:uppercase;color:var(--aco)}
 .pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:var(--e2);background:var(--aco)}
+#s-scanner:empty{display:none}
 .pt.ok{background:var(--verde)}.pt.mal{background:var(--ambar)}.pt.off{background:var(--carm)}
 
 main{max-width:1080px;margin:0 auto;padding:var(--e5) var(--lado) var(--e8)}
@@ -78,7 +79,10 @@ h3{font-weight:600;font-size:var(--f1);letter-spacing:.08em;text-transform:upper
 .novo{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cromo);margin-right:var(--e2);vertical-align:middle}
 #radar summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--aco);font-size:var(--f2)}
 .ind details{flex-basis:100%;grid-column:1/-1}.ind summary{cursor:pointer;min-height:24px}.ind details>span{display:inline-block;margin-right:var(--e4)}
-.btn:disabled{color:var(--aco);cursor:default}
+.btn.sim{background:var(--cromo);border-color:var(--cromo);color:var(--obs);font-weight:600}
+.btn:disabled,.btn.sim:disabled{background:none;border-color:var(--linha);color:var(--aco);cursor:default}
+.quebra{flex-basis:100%}
+.ativo .id{grid-column:3/-1;justify-self:start;background:none;border:0;padding:0;min-height:24px;cursor:pointer;font-size:var(--f1);color:var(--aco)}
 .rolar{overflow-x:auto}
 .rolar td{white-space:nowrap}
 .sinal{display:inline-flex;align-items:center;gap:var(--e2);padding:var(--e1) var(--e4) var(--e1) var(--e2);font-size:var(--f1);font-weight:700;letter-spacing:.04em;line-height:1.5;
@@ -96,17 +100,6 @@ td{padding:var(--e2) var(--e3) var(--e2) 0;border-top:1px solid var(--linha);ver
 th:last-child,td:last-child{padding-right:0}
 td.d,th.d{text-align:right}
 .pos{color:var(--verde)}.neg{color:var(--carm)}
-.barras{margin:0 0 var(--e4)}
-.barras>b{display:block;font-weight:600;font-size:var(--f1);color:var(--aco);margin-bottom:var(--e2)}
-.br{display:grid;grid-template-columns:88px minmax(0,1fr) 56px;gap:var(--e2);align-items:center;font-size:var(--f1);height:24px}
-.br>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.br .tr{position:relative;height:100%}
-.br .tr::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--linha)}
-.br .tr i{position:absolute;top:8px;height:8px;border-radius:4px}
-.primeira .br .tr i{animation:cresce .5s ease-out both}
-.br .tr i.pos{left:50%;background:var(--verde);transform-origin:left}.br .tr i.neg{right:50%;background:var(--carm);transform-origin:right}
-.br span:last-child{text-align:right}
-@keyframes cresce{from{transform:scaleX(0)}}
 .alertas{list-style:none;margin:0;padding:0}
 .alertas li{overflow-wrap:anywhere;padding:var(--e2) 0;border-top:1px solid var(--linha);font-size:var(--f2)}
 .alertas time{display:block;font-size:var(--f1);color:var(--aco)}
@@ -125,15 +118,16 @@ footer{margin-top:var(--e7);font-size:var(--f1);color:var(--aco);max-width:78ch}
   .marca img{width:36px;height:36px}
   .ativos{display:block}
   .ativo{grid-template-columns:minmax(0,1fr) auto;column-gap:var(--e3);
-    grid-template-areas:"s sn" "p p" "m m" "meta meta" "ind ind" "c c"}
+    grid-template-areas:"s sn" "id id" "p p" "m m" "meta meta" "ind ind" "c c"}
   .ativo .p:empty{display:none}
+  .ativo .id{grid-area:id;min-height:44px;margin:-12px 0;text-align:left}  /* toque de 44 px sem abrir vão */
   .ativo .s{grid-area:s}.ativo .p{grid-area:p;text-align:left}.ativo .sn{grid-area:sn;justify-self:end}
   .ativo .m{grid-area:m;white-space:normal;margin-top:var(--e1)}.ativo .meta{grid-area:meta}
   .ativo .comprar{grid-area:c}.ativo .ind{grid-area:ind;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px var(--e3)}
   .ind summary{min-height:44px;line-height:44px}
   .btn{min-height:44px;padding:0 var(--e4)}
   .duas{grid-template-columns:minmax(0,1fr)}
-  [role=tablist]{display:grid;grid-template-columns:max-content minmax(0,1fr);overflow:visible}[role=tab]{padding:var(--e3)}
+  [role=tablist]{display:grid;grid-template-columns:max-content minmax(0,1fr);overflow:visible}[role=tab]{padding:var(--e3) var(--e2)}[role=tab] small{letter-spacing:0;white-space:nowrap}
   /* Simulações em pilha: ativo e resultado em cima, mercado/aberta/entrada embaixo, botão à direita */
   .rolar thead{display:none}
   .rolar tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"a a r b" "m o e b";gap:var(--e1) var(--e3);align-items:baseline;padding:var(--e3) 0;border-top:1px solid var(--linha)}
@@ -153,7 +147,7 @@ footer{margin-top:var(--e7);font-size:var(--f1);color:var(--aco);max-width:78ch}
 </div></header>
 <main>
   <div role="tablist" id="abas" aria-label="Mercados"></div>
-  <section id="ramo" role="tabpanel" aria-live="polite"></section>
+  <section id="ramo" role="tabpanel" aria-live="polite"><p class="sec">Carregando</p></section>
   <section id="radar"></section>
   <footer>Mercado de alto risco: memecoins, cripto e ações podem perder todo o valor. Ao usar a ARK, você declara conhecer e aceitar esses riscos.</footer>
 </main>
@@ -167,13 +161,18 @@ const pct=(v,d=1)=>v==null?"—":(v*100).toFixed(d).replace(".",",")+"%";
 // cinza para |g| < 0,5% vale para todo o app (listas e simulações), não só para simulações
 const sinalPct=(v,d=0)=>v==null?h("span","sec","—"):h("span",Math.abs(v)<.005?"sec":v>=0?"pos":"neg",(v>0?"+":"")+pct(v,d));
 const preco=v=>v==null?"—":v>=1?v.toFixed(2).replace(".",","):v.toPrecision(3).replace(".",",");
-const hora=ts=>ts?new Date(ts).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",",""):"—";
+// no PC do Ryan o fuso e a hora universal do Windows estão errados; fora dele vale a hora do aparelho
+const LOCAL=typeof location!=="undefined"&&["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+const hora=ts=>ts?new Date(ts).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",...(LOCAL?{timeZone:"America/Rio_Branco"}:{})}).replace(",",""):"—";
 // datas dentro de textos do servidor (ISO, "… UTC" ou só o dia) saem no formato da tela: dd/mm HH:MM local; dia sozinho não passa por Date (fuso)
 const datas=t=>String(t??"").replace(/(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?( ?UTC|Z|[+-]\d{2}:?\d{2})?)?/g,
   (m,a,me,d,hm,z)=>!hm?d+"/"+me:z?hora(a+"-"+me+"-"+d+"T"+hm+(z.trim()==="UTC"?"Z":z)):d+"/"+me+" "+hm);
 // motivo vindo do servidor sem código cru, sem grito e com vírgula decimal
-const limpo=t=>datas(t).replace(/REGRA DURA: /g,"").replace(/\(1 carteiras\)/g,"(1 carteira)").replace(/(\d)\.(\d+)%/g,"$1,$2%")
-  .replace(/^nível baixo$/,"sem sinal forte nas primeiras transações").replace(/(regra|estratégia) [a-z0-9_]+ \(EM_TESTE, papel\)/g,"regra em teste, só papel")
+// 09:30 de Nova York é a abertura da barra diária, não a hora da cotação
+const pregao=t=>String(t??"").replace(/cotação da fonte às \d{4}-(\d\d)-(\d\d)T1[34]:30:00Z/,"pregão de $2/$1");
+const comData=(t,a)=>{const d=String(a?.indicadores?.ultimo_candle||"");return d.length===10?t.replace(/^fechamento (?=\d)/,"fechamento de "+d.slice(8,10)+"/"+d.slice(5,7)+": "):t};
+const limpo=t=>datas(pregao(t)).replace(/REGRA DURA: /g,"").replace(/\(1 carteiras\)/g,"(1 carteira)").replace(/(\d)\.(\d+)%/g,"$1,$2%")
+  .replace(/^nível baixo$/,"sem sinal forte nas primeiras transações").replace(/(regra|estratégia) [a-z0-9_]+ \(EM_TESTE, papel\)/g,"regra em teste, sem acerto medido")
   .replace(/estratégia [a-z0-9_]+ em EM_TESTE/g,"regra em teste").replace(/estratégia [a-z0-9_]+ rejeitada/g,"regra rejeitada");
 // texto "a · b · c" que só quebra nos separadores
 const partes=t=>{const el=h("span","meta");t.split(" · ").forEach((p,i)=>el.append(...(i?[" · "]:[]),h("span",null,p)));return el};
@@ -196,13 +195,13 @@ const viva=st=>st==="ao vivo"||st==="atrasado"||st==="mercado fechado";
 // estado do scanner: decidido em exportar_estado.estado_scanner; aqui só o vencimento, pelo relógio da tela
 function scan(){
   const e=E&&E.scanner&&E.scanner.estado;
-  return e&&e.vence_utc&&agoraMs()>Date.parse(e.vence_utc)?{nivel:"mal",texto:"parado"}:e;
+  return e&&e.vence_utc&&agoraMs()>Date.parse(e.vence_utc)?{...e,codigo:"parado",nivel:"mal",texto:"parado"}:e;
 }
 const abertos=new Set();
 function indicadores(a){
   const i=a.indicadores,el=h("div","ind");
   if(i.status!=="READY"&&i.status!=="INSUFFICIENT_DATA")return el.append(h("span",null,"indicadores: sem dados dos candles"+(i.erro?" ("+i.erro+")":""))),el;
-  const n=(v,d=1)=>typeof v!=="number"?"—":v.toFixed(d).replace(".",","),lado=x=>typeof x!=="boolean"?"":x?" (preço acima)":" (preço abaixo)",
+  const n=(v,d=1)=>typeof v!=="number"?"—":v.toFixed(d).replace(".",","),dc=String(i.ultimo_candle||""),lado=x=>typeof x!=="boolean"?"":" (fechamento "+(dc.length===10?dc.slice(8,10)+"/"+dc.slice(5,7)+" ":"")+(x?"acima":"abaixo")+")",
     ret=v=>typeof v!=="number"?"—":(v>0?"+":"")+pct(v,1);
   if(i.status!=="READY")el.append(h("span",null,"candles insuficientes: "+i.observacoes+" de 50"));
   if(i.erro)el.append(h("span","neg","atualização falhou ("+i.erro+"): números do candle de "+(i.ultimo_candle||"?")));
@@ -229,7 +228,7 @@ function ancora(txt,url){const a=h("a","btn",txt);a.href=url;a.target="_blank";a
 // da entrada da ARK para o mesmo mint e hora (já com custo); ação entra no 1º fechamento registrado depois do clique e desconta 0,2%.
 const SIM="ark.simulacoes",CUSTO_ACAO=0.002;
 // o dado não pode ser do futuro: num aparelho com o relógio atrasado, vale a hora em que o estado foi gerado
-function agoraMs(){return Math.max(Date.now(),Date.parse(E&&E.gerado_utc)||0)}
+function agoraMs(){const d=typeof LOCAL!=="undefined"&&LOCAL?+(E&&E.desvio_s)||0:0;return Math.max(Date.now()+d*1000,Date.parse(E&&E.gerado_utc)||0)}
 let simRuim=false;  // JSON corrompido: não sobrescrever o que o usuário tinha
 const lerSims=()=>{try{const l=JSON.parse(localStorage.getItem(SIM)||"[]");simRuim=!Array.isArray(l);return simRuim?[]:l.filter(s=>s&&typeof s==="object")}catch(e){simRuim=true;return []}};
 const gravarSims=l=>{if(simRuim)return false;try{localStorage.setItem(SIM,JSON.stringify(l));return true}catch(e){return false}};
@@ -263,7 +262,7 @@ function simular(a,chave){
   const id=chave==="memecoins"?a.mint:a.simbolo;
   const sem=chave==="memecoins"&&a.sinal!=="COMPRAR",pr=sem?a.preco_atual:a.preco;  // memecoin sem COMPRAR: preço do banco, só se tiver menos de 2 h
   if(typeof pr!=="number"||typeof id!=="string"||(sem&&!(agoraMs()-Date.parse(a.preco_utc)<=72e5&&a.custo_rt>0)))return null;
-  const ja=lerSims().some(s=>!s.fim&&s.chave===chave&&s.ativo===id),b=h("button","btn",ja?"Simulando":"Simular");
+  const ja=lerSims().some(s=>!s.fim&&s.chave===chave&&s.ativo===id),b=h("button","btn sim",ja?"Simulando":"Simular");
   b.type="button";b.disabled=ja;
   b.onclick=()=>{const l=lerSims(),p=chave==="memecoins"?posicaoArk(id):null;
     l.push({chave,ativo:id,simbolo:a.simbolo,preco:pr,ts:new Date(agoraMs()).toISOString(),aberta:p?p.aberta_utc:null,fim:null,v:2,...(sem?{pu:a.preco_utc,custo:a.custo_rt}:{})});
@@ -280,7 +279,9 @@ function comprar(a,chave){
       const liq=typeof a.liq_usd==="number"?" · liq. US$ "+Math.round(a.liq_usd).toLocaleString("pt-BR"):"";
       el.append(h("span","sec","sugestão: 0,1 SOL"),h("span","sec","mint "+a.mint.slice(0,4)+"…"+a.mint.slice(-4)+liq+" · confira o mint no Axiom/Solscan antes de assinar"))}
   }else if(chave==="acoes_eua"){
-    add("Comprar xStock (Jupiter)",link(JUPITER,Object.hasOwn(XSTOCKS,a.simbolo)?XSTOCKS[a.simbolo]:null));
+    const u=link(JUPITER,Object.hasOwn(XSTOCKS,a.simbolo)?XSTOCKS[a.simbolo]:null);
+    if(u&&sim)el.append(h("i","quebra"));
+    add("Comprar xStock (Jupiter)",u);
     if(el.children.length)el.append(h("span","sec","sugestão: 0,1 SOL"),h("span","sec","horizonte em teste: 5 e 20 pregões"));
   }else if(chave==="b3"&&typeof a.simbolo==="string"){
     const b=h("button","btn","Copiar código");b.type="button";
@@ -300,30 +301,29 @@ function lembrar(){
 function ativo(a,chave){
   const li=h("li","ativo");
   const sinal=a.sinal?h("span","sn sinal "+a.sinal,null,h("i",null,FORMA[a.sinal]),rotulo(a,chave)):h("span","sn sec","sem sinal");
-  const mt=limpo(a.motivo),mot=h("span","m",mt);mot.title=mt;
+  const mt=comData(limpo(a.motivo),a),mot=h("span","m",mt);mot.title=mt;
   const pr=h("span","p tab",a.preco==null?"":preco(a.preco));
   const meme=chave==="memecoins";  // em memecoin, `variacao` é o ganho da posição de papel da ARK, não a variação do preço
   if(a.variacao!=null&&!meme)pr.append(" ",sinalPct(a.variacao,2));
   const s=h("span","s",a.simbolo);s.title=a.simbolo||"";
   if(mudou(a,chave)){const pt=h("i","novo");pt.title="mudou desde a última visita";pt.setAttribute("role","img");pt.setAttribute("aria-label",pt.title);s.prepend(pt)}
   li.append(s,sinal,mot,pr);
+  if(meme&&typeof a.mint==="string"&&a.mint){
+    const t=Date.parse(a.avaliado_utc),min=Math.max(0,Math.round((agoraMs()-t)/6e4)),
+      ha=isNaN(t)?"":" · avaliado há "+(min<60?min+" min":min<2880?Math.round(min/60)+" h":Math.round(min/1440)+" dias");
+    const id=h("button","id",a.mint.slice(0,4)+"…"+a.mint.slice(-4)+ha);id.type="button";id.title="Copiar endereço";
+    id.onclick=()=>navigator.clipboard.writeText(a.mint).then(()=>{id.textContent="Endereço copiado"},()=>{id.textContent=a.mint});
+    li.append(id);
+  }
   const carteira=!!a.base&&a.base.startsWith("ganho"),meta=[];  // acerto da carteira inteira não é do token
   if(meme&&a.variacao!=null)meta.push("posição da ARK em 1 h: "+(a.variacao>0?"+":"")+pct(a.variacao,0));
   if(a.acerto_medido!=null&&(!carteira||a.sinal==="COMPRAR"))meta.push((carteira?"carteira toda: ":"")+"acerto medido "+acertoTxt(a.acerto_medido,a.acerto_pessimista,a.amostra,a.base_taxa,a.base_n)+(a.base?" · acerto = "+a.base:""));
-  if(a.acerto_medido==null)meta.push((a.sinal?"Hipótese · ":"")+"acerto medido: sem amostra");
+  if(a.acerto_medido==null&&a.sinal)meta.push("Hipótese · acerto medido: sem amostra");
   if(a.nao_enviado)meta.push(a.nao_enviado);
   if(meta.length)li.append(partes(meta.join(" · ")));
   const c=comprar(a,chave);if(c)li.append(c);
   if(a.indicadores)li.append(indicadores(a));
   return li;
-}
-function barras(l){
-  const v=l.filter(x=>x.ganho_24h!=null);if(!v.length)return null;
-  const m=Math.max(...v.map(x=>Math.abs(x.ganho_24h)),.01),el=h("div","barras",null,h("b",null,"Ganho líquido em 24 h por entrada medida"));
-  v.forEach(x=>{const w=Math.abs(x.ganho_24h)/m*50,i=h("i",x.ganho_24h>=0?"pos":"neg");i.style.width=w+"%";
-    const tr=h("span","tr",null,i),r=h("div","br",null,h("span",null,x.simbolo),tr,h("span","tab",null,sinalPct(x.ganho_24h)));
-    r.title=x.simbolo+": "+(x.ganho_24h>0?"+":"")+pct(x.ganho_24h,1)+" em 24 h";el.append(r)});
-  return el;
 }
 function papel(p,tot){
   const sec=h("section",null,null,h("h2",null,"Carteira de papel da ARK"));
@@ -338,8 +338,7 @@ function papel(p,tot){
   if(r&&r.base)sec.append(h("p","nota","Acerto = "+r.base+"."));
   if(n>p.posicoes.length)sec.append(h("p","nota","Mostrando "+p.posicoes.length+" de "+n+" posições."));
   if(p.posicoes.some(x=>"retorno_5d" in x))sec.append(h("p","nota","Retornos pelo fechamento, já com custo de 0,2% (ida e volta); regra em teste, sem acerto medido ainda. \"—\" = prazo ainda não venceu."));
-  else if(p.posicoes.length)sec.append(h("p","nota","Ganhos já descontam o custo (taxa, impacto, MEV): abaixo de -100% é perda total mais custo. \"—\" = prazo ainda não venceu."));
-  const bar=barras(p.posicoes);if(bar)sec.append(bar);
+  else if(p.posicoes.length)sec.append(h("p","nota","Ganhos já descontam o custo (taxa, impacto, MEV). \"—\" = prazo ainda não venceu."));
   if(p.posicoes.length){
     const t=h("table"),hd=h("tr");
     const ac=p.posicoes.some(x=>"retorno_5d" in x),cols=ac?[["retorno_5d","5 pregões"],["retorno_20d","20 pregões"]]:[["ganho_1h","1 h"],["ganho_24h","24 h"],["ganho_72h","72 h"]];
@@ -355,7 +354,7 @@ function papel(p,tot){
 }
 function alertas(l,st,tot,chave){
   const meme=chave==="memecoins",sec=h("section",null,null,h("h2",null,meme?"Alertas das últimas 24 h":"Notícias"));
-  if(!l.length)return sec.append(h("p","sec",chave==="b3"?"Sem fonte de notícias.":!viva(st)?(meme?"Alertas":"Notícias")+" indisponíveis: a fonte não entregou dados.":meme?"Nenhum alerta nas últimas 24 h.":"Nenhuma notícia.")),sec;
+  if(!l.length)return sec.append(h("p","sec",!viva(st)?(meme?"Alertas":"Notícias")+" indisponíveis: a fonte não entregou dados.":meme?"Nenhum alerta nas últimas 24 h.":"Nenhuma notícia.")),sec;
   const ul=h("ul","alertas");
   l.forEach(a=>ul.append(h("li",null,datas(a.texto),Object.assign(h("time",null,hora(a.ts_utc)),{dateTime:a.ts_utc}))));
   const n=tot==null?l.length:tot;
@@ -365,7 +364,11 @@ function alertas(l,st,tot,chave){
 function ramo(chave,r){
   const el=$("ramo");el.replaceChildren();el.setAttribute("aria-labelledby","t-"+chave);
   const st=situ(r.fonte),tot=r.total||{};
-  el.append(h("h1",null,r.nome),h("p","fonte",`Fonte: ${r.fonte.nome} · ${chave==="memecoins"&&scan()?scan().texto:st}`+(r.fonte.atualizado_utc?" · atualizado "+hora(r.fonte.atualizado_utc):"")));
+  const e=chave==="memecoins"?scan():null,hj=e?.hoje,
+    como=!e?st:GRAVE.includes(e.codigo)?e.texto:hj?"lendo "+hj.lidos+" de "+hj.vistos+" tokens hoje":e.texto,
+    at=r.fonte.atualizado_utc,abertura=chave==="acoes_eua"&&/T1[34]:30:00Z$/.test(at||"");
+  el.append(h("h1",null,r.nome),h("p","fonte",`Fonte: ${r.fonte.nome} · ${como}`+(at?abertura?" · pregão de "+at.slice(8,10)+"/"+at.slice(5,7):" · atualizado "+hora(at):"")));
+  if(r.ativos.some(a=>mudou(a,chave)))el.append(h("p","nota",null,h("i","novo"),"mudou desde a última visita"));
   if(!r.ativos.length){
     el.append(viva(st)?h("div","vazio",null,h("b",null,chave==="memecoins"&&scan()?.nivel==="mal"?"Nenhum ativo avaliado agora":"Fonte ativa, nenhum ativo avaliado agora"),h("span",null,"Quando o scanner avaliar um token, ele aparece aqui."))
       :h("div","vazio",null,h("b",null,st),h("span",null,"Nenhum número é mostrado até a fonte entregar dados reais.")));
@@ -374,13 +377,18 @@ function ramo(chave,r){
     if(tn>r.ativos.length)el.append(h("p","nota","Mostrando "+r.ativos.length+" de "+tn+" ativos."));
     const ul=h("ul","ativos");r.ativos.forEach(a=>ul.append(ativo(a,chave)));el.append(ul);
   }
-  el.append(h("div","duas",null,papel(r.papel,tot.posicoes),alertas(r.alertas,st,tot.alertas,chave)));
+  el.append(h("div","duas",null,papel(r.papel,tot.posicoes),...(chave==="b3"?[]:[alertas(r.alertas,st,tot.alertas,chave)])));
 }
 const MERC={memecoins:"Memecoins",acoes_eua:"Ações EUA",b3:"B3"};
+function entradaTxt(s){
+  if(s.chave!=="memecoins")return s.ent?preco(s.ent.p)+" no fechamento de "+datas(s.ent.d):s.fim?"—":"no 1º fechamento registrado depois do clique";
+  const p=typeof s.preco==="number"?preco(s.preco):"—";
+  return s.pu?p+", preço das "+hora(s.pu).slice(-5):s.aberta?"entrada da ARK de "+hora(s.aberta):p;
+}
 function sims(){
   const el=$("ramo");el.replaceChildren();el.setAttribute("aria-labelledby","t-simulacoes");
   const l=lerSims();
-  el.append(h("h1",null,"Simulações"),h("p","fonte","Toque em Simular num card. Ficam salvas neste aparelho; resultado já com custo. Ação entra no 1º fechamento registrado depois do clique; memecoin COMPRAR conta desde a entrada da ARK (até 30 min antes); as demais, desde o preço do card."));
+  el.append(h("h1",null,"Simulações"),h("p","fonte","Salvas neste aparelho, já com custo."));
   if(simRuim)el.append(h("p","neg","Simulações salvas ilegíveis neste aparelho; nada foi apagado nem sobrescrito."));
   if(!l.length)return el.append(h("div","vazio",null,h("b",null,"Nenhuma simulação"),h("span",null,"Os cards trazem o botão Simular.")));
   const gs=()=>JSON.stringify(l.map(s=>[s.ult?s.ult.g:null,s.ent||null])),antes=gs(),rs=l.map(s=>s.fim?(vale(s)?s.fim:null):resultado(s));
@@ -403,36 +411,42 @@ function sims(){
       if(gravarSims(m))tudo();else b.textContent="Falhou ao salvar"};
     const res=r&&typeof r.g==="number"?h("td","d tab",null,sinalPct(r.g),h("span","sec"," "+(s.fim?"encerrada":r.rot))):h("td","d sec",s.fim?(vale(s)?"sem preço":"sem medida comparável"):s.chave==="memecoins"?"aguardando medida":"aguardando pregão");
     tb.append(h("tr",null,null,h("td",null,String(s.simbolo??"")),h("td","sec",Object.hasOwn(MERC,s.chave)?MERC[s.chave]:""),h("td","sec",hora(s.ts)),
-      h("td","d tab",s.chave==="memecoins"?(typeof s.preco==="number"?preco(s.preco):"—"):s.ent?preco(s.ent.p)+" em "+datas(s.ent.d):s.fim?"—":"a definir"),res,h("td","d",null,b)));
+      h("td","d tab",entradaTxt(s)),res,h("td","d",null,b)));
   });
   t.append(h("thead",null,null,hd),tb);el.append(h("div","rolar",null,t));
 }
 function radar(){
   const el=$("radar"),R=E&&E.radar;el.replaceChildren();
   if(!R)return;
-  el.append(h("h2",null,"Radar de oportunidades"));
   if(R.erro){el.append(h("p","sec","Radar indisponível: "+R.erro));return}
   if(R.erro_acoes&&ativa!=="memecoins")el.append(h("p","sec","Ações indisponíveis no radar: "+R.erro_acoes));
   const linha=i=>{const card=ativa!=="memecoins"&&(ramoDe(ativa)?.ativos||[]).find(a=>a.simbolo===i.ativo);  // mesmo rótulo do card
-    return h("li",null,i.ativo+" — "+(card&&card.sinal?rotulo(card,ativa):ESTADO_RADAR[i.estado]||i.estado)+(i.motivos&&i.motivos.length?": "+limpo(i.motivos[0]):""))};
+    return h("li",null,i.ativo+" — "+(card&&card.sinal?rotulo(card,ativa):ESTADO_RADAR[i.estado]||i.estado)+(i.motivos&&i.motivos.length?": "+comData(limpo(i.motivos[0]),card):""))};
   const l=(R.itens||[]).filter(i=>i.mercado===ativa),boas=l.filter(i=>i.estado==="QUALIFICADA"),resto=l.filter(i=>i.estado!=="QUALIFICADA");
-  if(!l.length)el.append(h("p","nota","Nenhum candidato agora."));
-  if(boas.length)el.append(h("ul","alertas",null,...boas.map(linha)));
+  if(!boas.length)return;
+  el.append(h("h2",null,"Radar de oportunidades"),h("ul","alertas",null,...boas.map(linha)));
   if(resto.length){
     const d=h("details",null,null,h("summary",null,resto.length+" em observação"),h("ul","alertas",null,...resto.map(linha)));
     d.open=abertos.has("radar");d.ontoggle=()=>d.open?abertos.add("radar"):abertos.delete("radar");
     el.append(d);
   }
 }
+const GRAVE=["parado","falhando","sem_leitura","desligado"];
+let falhou=false;  // a frase de falha fica até a próxima recarga boa
 function saude(){
   const m=E&&E.ramos&&E.ramos.memecoins;
   const st=situ(m&&m.fonte),cls={"ao vivo":"ok",atrasado:"mal"}[st]||"off";  // memecoin não fecha
   const sc=(E&&E.scanner)||{};
   const e=scan()||{nivel:cls,texto:st};
-  $("s-scanner").replaceChildren(h("span","pt "+e.nivel),"Scanner: "+e.texto);
-  $("s-quando").textContent=E?"Estado de "+hora(E.gerado_utc)+" (sua hora)":"";
+  const grave=GRAVE.includes(e.codigo)||!scan();  // no resto do tempo o estado do scanner mora na aba Memecoins
+  $("s-scanner").replaceChildren(...(grave?[h("span","pt "+e.nivel),"Scanner: "+e.texto]:[]));
+  $("s-quando").textContent=falhou?"Dados desatualizados: servidor sem resposta":window.AVISO||(E?"Estado de "+hora(E.gerado_utc):"");
 }
-let desenhou=false;
+function resumoAba(k,r){
+  const n=s=>r.sinais?.[s]??r.ativos.filter(a=>a.sinal===s).length;  // sinais: contados antes do corte em 12
+  if(k==="memecoins")return n("COMPRAR")+" COMPRAR · "+n("EVITAR")+" EVITAR";
+  return n("COMPRAR")?n("COMPRAR")+" COMPRAR em teste":"sem sinal agora";
+}
 function tudo(){
   if(!E||!E.ramos){$("ramo").replaceChildren(h("div","vazio",null,h("b",null,"Estado indisponível"),h("span",null,"Os dados ainda não chegaram. Tente recarregar em um minuto.")));saude();return}
   const chaves=[...ORDEM.filter(k=>E.ramos[k]),...Object.keys(E.ramos).filter(k=>!ORDEM.includes(k)),"simulacoes"];
@@ -441,7 +455,7 @@ function tudo(){
   const ab=$("abas");ab.replaceChildren();
   chaves.forEach(k=>{
     const r=E.ramos[k],ab_=lerSims().filter(s=>!s.fim).length;
-    const b=r?h("button",null,r.nome,h("small",null,r.ativos.length?(r.total&&r.total.ativos>r.ativos.length?r.ativos.length+" de "+r.total.ativos:r.ativos.length)+" ativos":(viva(situ(r.fonte))?"nenhum ativo agora":"aguardando coleta")))
+    const b=r?h("button",null,r.nome,h("small",null,r.ativos.length?resumoAba(k,r):(viva(situ(r.fonte))?"nenhum ativo agora":"aguardando coleta")))
       :h("button",null,"Simulações",h("small",null,ab_?ab_+(ab_>1?" abertas":" aberta"):"suas simulações"));
     b.id="t-"+k;b.setAttribute("role","tab");b.setAttribute("aria-selected",k===ativa);b.tabIndex=k===ativa?0:-1;
     b.onclick=()=>{ativa=k;history.replaceState(null,"","#"+k);tudo();$("t-"+k).focus()};
@@ -450,12 +464,11 @@ function tudo(){
   });
   if(ativa==="simulacoes"){sims();$("radar").replaceChildren()}else{ramo(ativa,E.ramos[ativa]);radar()}
   saude();lembrar();
-  $("ramo").classList.toggle("primeira",!desenhou);desenhou=true;  // as barras animam só na 1ª carga
   if(foco&&$(foco))$(foco).focus();
 }
 tudo();
 setInterval(()=>{const sc=document.createElement("script");sc.src="estado.js?app=1&t="+Date.now();
-  sc.onload=()=>{E=window.ESTADO||E;tudo();sc.remove()};sc.onerror=()=>{sc.remove();$("s-quando").textContent="Dados desatualizados: servidor sem resposta"};document.head.append(sc)},60000);
+  sc.onload=()=>{falhou=false;E=window.ESTADO||E;tudo();sc.remove()};sc.onerror=()=>{sc.remove();falhou=true;saude()};document.head.append(sc)},60000);
 </script>
 </body>
 </html>
