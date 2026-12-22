@@ -38,7 +38,7 @@ const senha=el("input",email.style.cssText);
 senha.type="password";senha.required=true;senha.placeholder="senha";senha.autocomplete="current-password";senha.setAttribute("aria-label","Senha");
 const entrar=el("button","font:inherit;font-weight:600;letter-spacing:.04em;color:#000;background:#e6e8eb;border:0;border-radius:0;height:44px;margin-top:4px;cursor:pointer","Entrar");
 entrar.type="submit";
-const oque=el("p","margin:0;color:#e6e8eb;text-align:center;max-width:320px","Acompanha memecoins, ações dos EUA e da B3 e mostra o acerto medido de cada sinal.");
+const oque=el("p","margin:0;color:#e6e8eb;text-align:center;max-width:320px","Acompanha memecoins, ações dos EUA e da B3 e mostra o que deu certo e o que deu errado.");
 const esqueci=el("button","font:inherit;font-size:14px;color:#9aa0a9;background:none;border:0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px","Esqueci a senha");
 esqueci.type="button";
 const trocar=el("button","font:inherit;font-weight:600;color:#e6e8eb;background:none;border:1px solid #2c3036;border-radius:0;height:44px;cursor:pointer","Criar conta");

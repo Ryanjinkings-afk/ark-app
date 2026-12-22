@@ -472,7 +472,7 @@ const fila=()=>{const ts=T().slice(0,10);
   $("fila").innerHTML=ts.length?ts.map(t=>linhaTok(t,false)).join(""):`<tr><td colspan="4" class="vazio">Nenhum token visto ainda. O scanner olha os lançamentos novos a cada 5 minutos.</td></tr>`;
   const h=(E&&E.scanner&&E.scanner.hoje)||{};const tot=Object.values(h).reduce((a,b)=>a+b,0);
   const cr=(E&&E.scanner&&E.scanner.creditos_dia||[])[0];const hoje=new Date(agoraMs()).toISOString().slice(0,10);
-  $("hoje").textContent=E?`Hoje: ${tot} vistos, ${h.AVALIADO||0} avaliados, ${(h.PULADO||0)+(h.ERRO||0)} não lidos. ${scan().pausada?"Cota da Helius esgotada: coleta só pela reserva Alchemy.":`Créditos do scanner: ${num(cr&&cr.dia===hoje?cr.usados:0)} de ${num(E.scanner.teto_dia)}.`}`:""};
+  $("hoje").textContent=E?`Em 24 h: ${tot} vistos, ${h.AVALIADO||0} avaliados, ${(h.PULADO||0)+(h.ERRO||0)} não lidos. ${scan().pausada?"Cota da Helius esgotada: coleta só pela reserva Alchemy.":`Créditos do scanner hoje: ${num(cr&&cr.dia===hoje?cr.usados:0)} de ${num(E.scanner.teto_dia)}.`}`:""};
 
 let filtroTok="todos";
 const tokens=()=>{const ts=T().filter(t=>filtroTok==="todos"||(filtroTok==="risco"?t.situacao==="AVALIADO"&&["critico","alto"].includes(t.nivel):filtroTok==="nao"?t.situacao!=="AVALIADO":t.situacao===filtroTok));
