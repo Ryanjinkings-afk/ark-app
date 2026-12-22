@@ -482,10 +482,16 @@ const trocas=p=>(+p.txns?.h24?.buys||0)+(+p.txns?.h24?.sells||0);
 function parecer(ps,a,pos){  // ps: todos os mercados da mesma moeda
   const cx=ps.map(p=>p.liquidity?.usd).filter(v=>typeof v==="number"),liq=cx.reduce((s,v)=>s+v,0),tx=ps.reduce((s,p)=>s+trocas(p),0),lanc=!cx.length&&ps.some(p=>p.dexId==="pumpfun"),usd=v=>"US$ "+Math.round(v).toLocaleString("pt-BR");
   const itens=[[liq>=CAIXA,cx.length?usd(liq)+" no caixa agora":lanc?"Sem caixa próprio: ainda em lançamento no pump.fun":"A fonte não informa o caixa",'a ARK pede '+usd(CAIXA)],[tx>=NEGOCIOS,tx.toLocaleString("pt-BR")+" negociações em 24 h","menos de "+NEGOCIOS+" é pouco para confiar no preço"],
-    pos?[true,"Nenhum sinal de golpe nas primeiras compras lidas","a ARK testou a entrada em "+hora(pos.aberta_utc)]:a?[a.sinal==="EVITAR"?false:/^alguns sinais/.test(a.motivo)?null:true,a.sinal==="EVITAR"?"Sinais de golpe nas primeiras compras":/^alguns sinais/.test(a.motivo)?"Alguns sinais de golpe nas primeiras compras":"Primeiras compras sem sinal forte de golpe",motivos(a,limpo(a.motivo)).find(x=>!/^caixa pequeno/.test(x))||""]:window.LOGIN?[null,"Sinais de golpe: só para quem tem conta","a ARK lê só parte das moedas novas"]:[null,"Primeiras compras: sem leitura recente da ARK","ela acompanha só parte das moedas novas"]];
+    pos?[perda(pos.ganho_1h)?null:true,"Nenhum sinal de golpe nas primeiras compras lidas","a ARK testou a entrada em "+hora(pos.aberta_utc)]:a?[a.sinal==="EVITAR"?false:/^alguns sinais/.test(a.motivo)||/10 maiores|top 10/.test(limpo(a.motivo))?null:true,a.sinal==="EVITAR"?"Sinais de golpe nas primeiras compras":/^alguns sinais/.test(a.motivo)?"Alguns sinais de golpe nas primeiras compras":"Primeiras compras sem sinal forte de golpe",motivos(a,limpo(a.motivo)).find(x=>!/^(caixa pequeno|a ARK não conseguiu ler o caixa)/.test(x))||""]:window.LOGIN?[null,"Sinais de golpe: só para quem tem conta","a ARK lê só parte das moedas novas"]:[null,"Primeiras compras: sem leitura recente da ARK","ela acompanha só parte das moedas novas"]];
+  if(pos&&perda(pos.ganho_1h))itens.unshift([false,perda(pos.ganho_1h).replace("a ARK","A ARK"),"entrada testada em "+hora(pos.aberta_utc)+", sem dinheiro real"]);
   if(pos&&!(pos.liq_usd>=CAIXA))itens.unshift([false,typeof pos.liq_usd==="number"?usd(pos.liq_usd)+" no caixa quando a ARK leu, em "+hora(pos.aberta_utc):"A ARK não conseguiu ler o caixa em "+hora(pos.aberta_utc),"a ARK pede "+usd(CAIXA)]);
+  // a ARK só lê moeda no lançamento: das antigas não há leitura a prometer
+  const nasceu=Math.min(...ps.map(p=>p.pairCreatedAt).filter(v=>v>0)),antiga=agoraMs()-nasceu>30*864e5,velha=antiga&&!a&&!pos;
+  if(isFinite(nasceu))itens.splice(-1,0,[null,"Negociada desde "+new Date(nasceu).toLocaleDateString("pt-BR"),velha?"a ARK lê moedas no lançamento, não as antigas":antiga?"há mais de um mês":"moeda nova muda rápido"]);
+  if(velha)itens.pop();
   const fim=a?.sinal==="EVITAR"?"Fique longe: a ARK viu sinais de golpe.":!cx.length?"Não passa. Sem um caixa conhecido, não dá para saber se você consegue vender.":liq<CAIXA?"Não passa. Com esse caixa, poucas vendas derrubam o preço.":tx<NEGOCIOS?"Cuidado: quase ninguém está negociando."
-    :pos&&!(pos.liq_usd>=CAIXA)?"Não passou: na leitura da ARK o caixa era menor que o exigido.":pos&&agoraMs()-Date.parse(pos.aberta_utc)>18e5?"Passou no filtro em "+hora(pos.aberta_utc)+", mas a hora de entrar já acabou.":pos?"Passou em tudo o que a ARK exige. "+(regra30()||"A regra segue em teste."):a?"Não apareceu sinal forte de golpe, mas ela não passou em tudo o que a ARK exige.":"Tem caixa e movimento, mas falta saber se é golpe"+(window.LOGIN?". A ARK lê só parte das moedas novas: com conta você vê se leu esta.":": a ARK não tem leitura recente das primeiras compras.");
+    :pos&&perda(pos.ganho_1h)?"Não passou no teste: "+perda(pos.ganho_1h)+"."  // vai junto no Compartilhar
+    :pos&&!(pos.liq_usd>=CAIXA)?"Não passou: na leitura da ARK o caixa era menor que o exigido.":pos&&agoraMs()-Date.parse(pos.aberta_utc)>18e5?"Passou no filtro em "+hora(pos.aberta_utc)+", mas a hora de entrar já acabou.":pos?"Passou em tudo o que a ARK exige. "+(regra30()||"A regra segue em teste."):a?"Não passou em tudo o que a ARK exige"+(/^caixa pequeno/.test(a.motivo)?": o caixa era pequeno na leitura.":/^a ARK não conseguiu ler o caixa/.test(a.motivo)?": ela não conseguiu ler o caixa.":/^alguns sinais/.test(a.motivo)?": apareceram alguns sinais de golpe.":"."):velha?"Tem caixa e movimento. A ARK não lê as primeiras compras de moeda antiga, então não diz se é golpe.":"Tem caixa e movimento, mas falta saber se é golpe"+(window.LOGIN?". A ARK lê só parte das moedas novas: com conta você vê se leu esta.":": a ARK não tem leitura recente das primeiras compras.");
   return {itens,fim};
 }
 // Só o código inteiro serve: chave privada colada por engano (87 ou 88 letras) não pode sair do aparelho nem em pedaço.
@@ -527,7 +533,7 @@ async function conferir(texto){
 // o link abre em qualquer aparelho, sem conta, e confere tudo de novo: quem recebe vê o número da hora em que abriu
 const SITE="https://ryanjinkings-afk.github.io/ark-app/";
 function compartilhar(nome,mint,itens,fim){
-  const url=SITE+"#moeda="+mint,texto="Conferi "+(nomeLimpo(nome).replace(/[^\p{L}\p{N} $-]/gu,"").trim()||"uma moeda")+" na ARK em "+hora(new Date(agoraMs()).toISOString())+": "+(/^(Fique longe|Não pass|Cuidado)/.test(fim)?fim+" ":"")+itens.slice(-3,-1).map(x=>x[1].replace(/ agora$/,"")).join(", ")+"."+(/^Fique longe/.test(fim)?"":" Isso não diz se é golpe.")+" Veja como está agora:";
+  const url=SITE+"#moeda="+mint,texto="Conferi "+(nomeLimpo(nome).replace(/[^\p{L}\p{N} $-]/gu,"").trim()||"uma moeda")+" na ARK em "+hora(new Date(agoraMs()).toISOString())+": "+(/^(Fique longe|Não pass|Cuidado)/.test(fim)?fim+" ":"")+itens.filter(x=>/caixa agora|negociações em 24 h|caixa próprio|não informa/.test(x[1])).map(x=>x[1].replace(/ agora$/,"")).join(", ")+"."+(/^Fique longe|sinais de golpe/.test(fim)?"":" Isso não diz se é golpe.")+" Veja como está agora:";
   const b=botao("Compartilhar","",async()=>{
     try{if(navigator.share)await navigator.share({text:texto,url});else{await navigator.clipboard.writeText(texto+" "+url);b.textContent="Link copiado"}}
     catch(e){if(e.name!=="AbortError")b.textContent="Não deu para copiar"}
@@ -572,6 +578,13 @@ const EMPRESA={AMZN:"Amazon",TSLA:"Tesla",AAPL:"Apple",MSFT:"Microsoft",NVDA:"Nv
   PETR4:"Petrobras",VALE3:"Vale",ITUB4:"Itaú",BBDC4:"Bradesco",WEGE3:"WEG",
   LMT:"Lockheed Martin",RTX:"RTX (Raytheon)",GD:"General Dynamics",BA:"Boeing",NOC:"Northrop Grumman",LHX:"L3Harris",PLTR:"Palantir",EMBJ3:"Embraer"};
 // a etiqueta vale para o último fechamento; o preço de agora pode já ter saído da regra
+// moeda que a ARK testou e perdeu: a mesma frase no card, na lista das outras e na conferência
+const perda=g=>g!=null&&g<=-.3?"a ARK testou esta moeda e perdeu "+pct(Math.min(1,-g),0)+" em 1 h":"";
+// ação sem sinal hoje, mas com teste aberto de outro dia
+function testando(a,chave){
+  const p=chave!=="memecoins"&&!a.sinal&&!/posição aberta desde/.test(a.motivo)&&E.ramos?.[chave]?.papel?.posicoes?.find(x=>x.simbolo===a.simbolo&&x.status_20d==null);
+  return p?" · a ARK testa esta ação desde "+datas(p.aberta_utc.slice(0,10)):"";
+}
 function hojeAbaixo(a,chave){
   const i=a.indicadores,n=chave!=="memecoins"&&a.sinal==="COMPRAR"&&a.preco!=null&&i?[20,50].filter(x=>a.preco<=i["sma_"+x]):[];
   return n.length?" · hoje o preço está abaixo da média de "+n.join(" e de ")+" dias":"";
@@ -579,7 +592,7 @@ function hojeAbaixo(a,chave){
 function ativo(a,chave){
   const li=h("li","ativo");
   const sinal=a.sinal?h("span","sn sinal "+a.sinal,null,h("i",null,FORMA[a.sinal]),rotulo(a,chave)):h("span","sn sec","sem sinal");
-  const mt=comData(limpo(a.motivo),a).replace(HIST[chave]?/ · regra em teste, sem acerto medido$/:/$^/,"").replace(/posição aberta desde (\S+) \(papel\)$/,"a ARK já testa esta ação desde $1, por isso não abre outro teste")+hojeAbaixo(a,chave),mot=h("span","m",mt);mot.title=mt;
+  const mt=comData(limpo(a.motivo),a).replace(HIST[chave]?/ · regra em teste, sem acerto medido$/:/$^/,"").replace(/posição aberta desde (\S+) \(papel\)$/,"a ARK já testa esta ação desde $1, por isso não abre outro teste")+hojeAbaixo(a,chave)+testando(a,chave),mot=h("span","m",mt);mot.title=mt;
   const meme=chave==="memecoins",pr=h("span","p tab",a.preco==null||meme?"":preco(a.preco));  // o preço da memecoin está em SOL; o gráfico mostra em dólar
   // em memecoin, `variacao` é o ganho da posição de papel da ARK, não a variação do preço
   if(a.variacao!=null&&!meme)pr.append(" ",sinalPct(a.variacao,2));
@@ -588,7 +601,7 @@ function ativo(a,chave){
   if(!meme&&a.preco!=null)pr.prepend(chave==="b3"?"R$ ":"US$ ");
   li.append(s,sinal,mot,pr);
   if(!meme&&Object.hasOwn(EMPRESA,a.simbolo||""))li.append(h("span","id nome",EMPRESA[a.simbolo]));
-  const perdeu=meme&&a.variacao<=-.3?"a ARK testou esta moeda e perdeu "+pct(Math.min(1,-a.variacao),0)+" em 1 h":"",sai=perdeu||(meme?saida(a):""),[um_,...mais_]=sai?[sai,...motivos(a,mt).filter(x=>!/^(posição de papel aberta|em teste: sair)/.test(x))]:motivos(a,mt),dobra=meme&&a.sinal!=="COMPRAR";  // um motivo à vista; os outros e o acerto a um toque
+  const perdeu=meme?perda(a.variacao):"",sai=perdeu||(meme?saida(a):""),[um_,...mais_]=sai?[sai,...motivos(a,mt).filter(x=>!/^(posição de papel aberta|em teste: sair)/.test(x))]:motivos(a,mt),dobra=meme&&a.sinal!=="COMPRAR";  // um motivo à vista; os outros e o acerto a um toque
   if(meme)mot.textContent=um_;
   if(meme&&!dobra)li.dataset.vence=Date.parse(posicaoArk(a.mint)?.aberta_utc)+18e5;
   if(meme&&typeof a.mint==="string"&&a.mint){
@@ -697,7 +710,7 @@ function ramo(chave,r){
     como=!e?st:GRAVE.includes(e.codigo)?e.texto:hj?hj.lidos+" de "+hj.vistos+" moedas novas analisadas em 24 h":e.texto,
     at=r.fonte.atualizado_utc,lei=r.leitura||r.ativos.map(a=>a.indicadores?.ultimo_candle||"").sort().at(-1),abertura=chave==="acoes_eua"&&/T1[34]:30:00Z$/.test(at||"");
   const [manchete,graf]=r.ativos.length?topoAba(chave,r):[r.nome,[]];
-  el.append(h("h1",null,manchete),h("p","fonte",`Fonte: ${r.fonte.nome} · ${como}`+(r.leitura||!at?"":abertura?" · pregão de "+at.slice(8,10)+"/"+at.slice(5,7):" · atualizado "+hora(at))+(lei?" · leitura do fechamento de "+datas(lei):"")));
+  el.append(h("h1",null,manchete),h("p","fonte",`Fonte: ${r.fonte.nome} · ${como}`+(r.leitura||!at?"":abertura?" · pregão de "+at.slice(8,10)+"/"+at.slice(5,7):" · "+(st==="mercado fechado"?"última cotação ":"atualizado ")+hora(at))+(lei?" · leitura do fechamento de "+datas(lei):"")));
   el.append(...graf);
   if(chave==="memecoins"){
     if(r.papel?.resultado){const b=h("button","lk","Ver o resultado da ARK até hoje");b.type="button";b.onclick=()=>$("ramo").querySelector(".duas")?.scrollIntoView({behavior:calmo?"auto":"smooth"});el.append(b)}
@@ -711,7 +724,7 @@ function ramo(chave,r){
     const tn=tot.ativos==null?r.ativos.length:tot.ativos;
     if(tn>r.ativos.length)el.append(h("p","nota","As "+r.ativos.length+" primeiras de "+tn+"."+(r.leituras?.length?" As outras estão no fim da lista.":"")));
     const ul=h("ul","ativos");r.ativos.forEach(a=>ul.append(ativo(a,chave)));el.append(ul);
-    if(r.leituras?.length){const d=h("details",null,null,h("summary",null,"Ver as outras "+r.leituras.length),h("ul","alertas",null,...r.leituras.map(a=>h("li",null,null,h("b",null,a.simbolo||a.mint.slice(0,6)),": "+(a.sinal?rotulo(a,chave)+", ":"")+(motivos(a,limpo(a.motivo))[0]||"")+". ",...[verGrafico(a,chave,"lk")].filter(Boolean)))));
+    if(r.leituras?.length){const d=h("details",null,null,h("summary",null,"Ver as outras "+r.leituras.length),h("ul","alertas",null,...r.leituras.map(a=>h("li",null,null,h("b",null,a.simbolo||a.mint.slice(0,6)),": "+(a.sinal?rotulo(a,chave)+", ":"")+(chave==="memecoins"&&perda(r.papel.posicoes.find(x=>x.mint===a.mint)?.ganho_1h)||motivos(a,limpo(a.motivo))[0]||"")+". ",...[verGrafico(a,chave,"lk")].filter(Boolean)))));
       d.open=abertos.has("leituras");d.ontoggle=()=>d.open?abertos.add("leituras"):abertos.delete("leituras");el.append(d)}
   }
   if(E.publico&&chave!=="memecoins")return;  // conta aberta: posições e notícias de ações não vêm
@@ -796,16 +809,16 @@ const calmo=matchMedia("(prefers-reduced-motion:reduce)").matches,SUAVE="cubic-b
 const anima=(el,de,ms=260,o={})=>{if(el&&!calmo)el.animate([de,{}],{duration:ms,easing:SUAVE,fill:"backwards",...o})};
 const crescer=(ms=0)=>document.querySelectorAll(".agua i").forEach((b,i)=>anima(b,{transform:"scaleY(0)"},620,{delay:ms+i*34}));
 const entrar=(de,ms=0)=>{[...$("ramo").querySelectorAll(":scope>:not(.ativos):not(.agua),.ativo")].slice(0,14).forEach((e,i)=>anima(e,de,360,{delay:ms+i*26}));crescer(ms)};
-// o toque numa aba entra no histórico (o Voltar do navegador volta à aba anterior); a seta do teclado, não
-function trocarAba(k,tecla){
+// a aba entra no histórico: o Voltar do navegador volta à anterior
+function trocarAba(k){
   const caixa=()=>$("abas").querySelector("[aria-selected=true]")?.getBoundingClientRect(),a=caixa(),antes=ORDEM_ABAS.indexOf(ativa),dir=ORDEM_ABAS.indexOf(k)<antes?-1:1,mudou_=k!==ativa;
-  ativa=k;history[mudou_&&!tecla?"pushState":"replaceState"](null,"","#"+k);tudo();$("t-"+k).focus();
+  ativa=k;history[mudou_?"pushState":"replaceState"](null,"","#"+k);tudo();$("t-"+k).focus();
   if(!mudou_)return;
   const b=caixa();
   if(a&&b)anima($("t-"+k),{transform:`translate(${a.left-b.left}px,${a.bottom-b.bottom}px) scaleX(${a.width/b.width})`},320,{pseudoElement:"::after"});
   entrar({opacity:0,transform:`translateX(${dir*28}px)`});
 }
-function voltarAba(){const k=location.hash.slice(1)||ORDEM_ABAS[0];if(k!==ativa&&ORDEM_ABAS.includes(k)){if($("janela").open)$("janela").close();ativa=k;tudo()}}
+function voltarAba(){const k=location.hash.slice(1)||ORDEM_ABAS[0];if(k!==ativa&&ORDEM_ABAS.includes(k)){["janela","guia"].forEach(i=>{if($(i).open)$(i).close()});ativa=k;tudo()}}
 // Abertura: uma vez por visita. Monta a arca, espera os dados e abre a tela pela linha d'água.
 let abrindo=false,abriu=false;try{abriu=!!sessionStorage.getItem("ark.abriu")}catch(e){}
 function abertura(){
@@ -874,7 +887,7 @@ function tudo(){
       :h("button",null,"Simulações",h("small",null,ab_?ab_+(ab_>1?" abertas":" aberta"):"suas simulações"));
     b.id="t-"+k;b.setAttribute("role","tab");b.setAttribute("aria-selected",k===ativa);b.tabIndex=k===ativa?0:-1;
     b.onclick=()=>trocarAba(k);
-    b.onkeydown=e=>{const i=chaves.indexOf(k),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){trocarAba(chaves[(i+d+chaves.length)%chaves.length],true)}};
+    b.onkeydown=e=>{const i=chaves.indexOf(k),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){trocarAba(chaves[(i+d+chaves.length)%chaves.length])}};
     ab.append(b);
   });
   if(ativa==="carteira"){carteira();$("radar").replaceChildren()}else if(ativa==="simulacoes"){sims();$("radar").replaceChildren()}else if(ativa==="defesa"){defesa();$("radar").replaceChildren()}else{ramo(ativa,E.ramos[ativa]);radar()}
@@ -918,7 +931,7 @@ function moedaGuardada(){  // conferida antes de entrar, há menos de um dia: ab
   try{const [m,t]=JSON.parse(localStorage.getItem(GUARDA));localStorage.removeItem(GUARDA);return B58.test(m)&&Date.now()-t<864e5?m:null}catch(e){return null}
 }
 function lerLink(){const m=/^#moeda=(.*)/.exec(location.hash);if(m){doLink=m[1];abrirLink()}}
-function abrirLink(){if(doLink==null&&!window.LOGIN&&E&&E.ramos)doLink=moedaGuardada();if(doLink==null||!(window.LOGIN||E&&E.ramos))return;const m=doLink;doLink=null;history.replaceState(null,"",location.pathname+location.search);conferir(m)}  // sai da barra só quando abre: recarregar antes não perde o link, depois não repete
+function abrirLink(){if(doLink==null&&!window.LOGIN&&E&&E.ramos)doLink=moedaGuardada();if(doLink==null||!(window.LOGIN||E&&E.ramos))return;const m=doLink;doLink=null;history.replaceState(null,"",location.pathname+location.search+(ORDEM_ABAS.includes(ativa)?"#"+ativa:""));conferir(m)}  // sai da barra só quando abre: recarregar antes não perde o link, depois não repete; fica a aba, para o Voltar achar
 // link de moeda limpa o endereço ao abrir: não é troca de aba, senão a janela recém-aberta fecharia
 addEventListener("hashchange",()=>/^#moeda=/.test(location.hash)?lerLink():voltarAba());lerLink();
 // recarga automática: não recria a tela enquanto a pessoa mexe no painel da simulação
