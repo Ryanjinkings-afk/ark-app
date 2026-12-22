@@ -386,7 +386,7 @@ function passado(){
   cx.append(h("h2",null,"E se você tivesse entrado?"),h("p","nota","Moedas que passaram no filtro da ARK e o que aconteceu com elas em 24 horas"+(l[0].mint==="media"?": a média de todas":"")+(l[0].mint==="media"&&tot>n?" e as "+n+" mais recentes de "+tot:"")+". Toque em uma barra."),graf,
     ...campoValor("valor-passado",v=>[h("div","res",null,...[["1","1 hora"],["24","24 horas"],["72","72 horas"]].map(([k,t])=>{const g=sel.mint==="media"?mediaDe("ganho_"+k+"h",v).g:rende(sel,"ganho_"+k+"h",v);
       return h("span","tab",null,h("b",typeof g!=="number"?null:g>0?"pos":"neg",typeof g==="number"?reais(vira(v,g)):"—"),t+(typeof g==="number"?" depois":": ainda sem medida"))})),
-      h("p","nota",(sel.mint==="media"?"Todas as "+tot+" moedas que a ARK testou e já mediu em 24 horas":sel.simbolo+", entrada em "+hora(sel.aberta_utc))+(sel.mint==="media"&&n72!==tot?" ("+n72+" já têm 72 horas)":"")+". Já com o custo de entrar e sair, que cresce com o valor.")]));
+      h("p","nota",(sel.mint==="media"?"Todas as "+tot+" moedas que a ARK testou e já mediu em 24 horas":sel.simbolo+", entrada em "+hora(sel.aberta_utc))+(sel.mint==="media"&&n72!==tot?" ("+n72+" já têm 72 horas)":"")+". Já com o custo de entrar e sair, que cresce com o valor."),regra30()?h("p","nota",regra30()):""]));
   return cx;
 }
 function simular(a,chave){
@@ -436,14 +436,19 @@ function linha(velas){
   return h("div","linha",null,h("p",null,"US$ "+preco(y.at(-1))+" ",sinalPct(g),h("span","sec"," desde "+hora(new Date(t0*1000).toISOString()))),s);
 }
 // "Confira uma moeda": o que dá para ver na hora, contra o que a ARK exige (entradas.LIQ_MIN e MIN_TX)
-const CAIXA=15000,NEGOCIOS=100;
+const CAIXA=30000,NEGOCIOS=100;
+// DEC-058: a regra de compra em teste, com o que já aconteceu
+function regra30(){
+  const r=ramoDe("memecoins")?.papel?.caixa_30;
+  return r?"Regra em teste: caixa de US$ 30 mil ou mais e venda em 1 hora. Das "+r.medidas+" moedas assim, "+r.lucro+" deram lucro, com média de "+(r.media_1h>0?"+":"")+pct(r.media_1h,0)+"."+(r.media_24h!=null?" Segurando 24 horas, a média "+(r.medidas_24h===r.medidas?"das mesmas":"das "+r.medidas_24h+" já medidas")+" foi "+(r.media_24h>0?"+":"")+pct(r.media_24h,0)+".":"")+" A regra nasceu olhando essas moedas: a prova são as próximas.":"";
+}
 const trocas=p=>(+p.txns?.h24?.buys||0)+(+p.txns?.h24?.sells||0);
 function parecer(ps,a,pos){  // ps: todos os mercados da mesma moeda
   const cx=ps.map(p=>p.liquidity?.usd).filter(v=>typeof v==="number"),liq=cx.reduce((s,v)=>s+v,0),tx=ps.reduce((s,p)=>s+trocas(p),0),lanc=!cx.length&&ps.some(p=>p.dexId==="pumpfun"),usd=v=>"US$ "+Math.round(v).toLocaleString("pt-BR");
   const itens=[[liq>=CAIXA,cx.length?usd(liq)+" no caixa":lanc?"Sem caixa próprio: ainda em lançamento no pump.fun":"A fonte não informa o caixa",'a ARK pede '+usd(CAIXA)],[tx>=NEGOCIOS,tx.toLocaleString("pt-BR")+" negociações em 24 h","menos de "+NEGOCIOS+" é pouco para confiar no preço"],
     pos?[true,"Primeiras compras sem sinal de golpe","passou no filtro em "+hora(pos.aberta_utc)]:a?[a.sinal!=="EVITAR",a.sinal==="EVITAR"?"Sinais de golpe nas primeiras compras":"Primeiras compras sem sinal forte de golpe",motivos(a,limpo(a.motivo))[0]]:[null,"Primeiras compras: sem leitura recente da ARK","ela acompanha só parte das moedas novas"]];
-  const fim=a?.sinal==="EVITAR"?"Fique longe: a ARK viu sinais de golpe.":!cx.length?"Não passa. Sem um caixa conhecido, não dá para saber se você consegue vender.":liq<CAIXA?"Não passa. Com tão pouco no caixa, você compra e pode não conseguir vender.":tx<NEGOCIOS?"Cuidado: quase ninguém está negociando."
-    :pos?"Passou em tudo o que a ARK exige. A regra segue em teste"+(mediaDe("ganho_24h",0).g<0?": a média até hoje é de perda.":"."):a?"Não apareceu sinal forte de golpe, mas ela não passou em tudo o que a ARK exige.":"Tem caixa e movimento, mas falta saber se é golpe: a ARK não tem leitura recente das primeiras compras.";
+  const fim=a?.sinal==="EVITAR"?"Fique longe: a ARK viu sinais de golpe.":!cx.length?"Não passa. Sem um caixa conhecido, não dá para saber se você consegue vender.":liq<CAIXA?"Não passa. Com esse caixa, poucas vendas derrubam o preço.":tx<NEGOCIOS?"Cuidado: quase ninguém está negociando."
+    :pos&&!(pos.liq_usd>=CAIXA)?"Não passou: na leitura da ARK o caixa era menor que o exigido.":pos&&Date.now()-Date.parse(pos.aberta_utc)>18e5?"Passou no filtro em "+hora(pos.aberta_utc)+", mas a hora de entrar já acabou.":pos?"Passou em tudo o que a ARK exige. "+(regra30()||"A regra segue em teste."):a?"Não apareceu sinal forte de golpe, mas ela não passou em tudo o que a ARK exige.":"Tem caixa e movimento, mas falta saber se é golpe: a ARK não tem leitura recente das primeiras compras.";
   return {itens,fim};
 }
 // Só o código inteiro serve: chave privada colada por engano (87 ou 88 letras) não pode sair do aparelho nem em pedaço.
@@ -531,7 +536,7 @@ function ativo(a,chave){
   }
   const carteira=!!a.base&&a.base.startsWith("ganho"),meta=[];  // acerto da carteira inteira não é do token
   if(meme&&a.variacao!=null)meta.push("posição da ARK em 1 h: "+(a.variacao>0?"+":"")+pct(a.variacao,0));
-  if(a.acerto_medido!=null&&(!carteira||a.sinal==="COMPRAR"))meta.push((carteira?"carteira toda: ":"")+acertoTxt(a.acerto_medido,a.acerto_pessimista,a.amostra,a.base_taxa,a.base_n)+(a.base?" · acertar = "+a.base:""));
+  if(a.acerto_medido!=null&&(!carteira||a.sinal==="COMPRAR"))meta.push((carteira?(chave==="memecoins"?"regra em teste: ":"carteira toda: "):"")+acertoTxt(a.acerto_medido,a.acerto_pessimista,a.amostra,a.base_taxa,a.base_n)+(a.base?" · acertar = "+a.base:""));
   if(a.acerto_medido==null&&a.sinal&&!(a.sinal==="COMPRAR"&&HIST[chave])&&!(meme&&a.sinal==="AGUARDAR"))meta.push("ainda sem acerto medido");
   if(a.sinal==="COMPRAR"&&HIST[chave])meta.push("regra testada em "+HIST[chave][0]+" casos"+(chave==="b3"?" de ações brasileiras em Nova York":"")+" · 2007 a 2026 · não bateu a média do mercado");
   if(a.nao_enviado)meta.push(a.nao_enviado);
@@ -803,7 +808,7 @@ function tudo(){
 }
 // Guia do primeiro acesso: abre sozinho uma vez por aparelho e fica no botão "Como usar"
 const chip=(s,t)=>h("span","sinal "+s,null,h("i",null,FORMA[s]),t||s),li=(a,b)=>h("li",null,null,typeof a==="string"?h("b",null,a):a,h("span",null,b)),um=t=>h("li","um",t),pg=t=>h("p",null,t);
-const resumoTeste=()=>{const r=medio(ramoDe("memecoins")?.papel);return r&&typeof r.ganho_medio==="number"&&typeof r.acerto==="number"?"Até hoje, de "+r.amostra+" já medidas, "+Math.round(r.acerto*r.amostra)+" deram lucro em "+r.horizonte_h+" horas. A média foi "+pct(r.ganho_medio,0)+". A regra segue em teste.":"Essa regra ainda está em teste."};
+const resumoTeste=()=>regra30()||"Essa regra ainda está em teste.";
 const GUIA=[
   ["O que é a ARK",()=>[pg("A ARK acompanha moedas e ações o dia inteiro e mostra o que encontrou."),pg("Ela não compra nem vende nada. Quem decide é sempre você.")]],
   ["O que ela olha",()=>[h("ul",null,null,li("Memecoins","Moedas de internet, nascidas de piadas e modas. Podem dobrar em uma hora e sumir na seguinte."),
@@ -811,7 +816,7 @@ const GUIA=[
   ["O que cada etiqueta diz",()=>[h("ul",null,null,li(chip("COMPRAR"),"Passou em tudo o que a ARK exige."),li(chip("COMPRAR","ALTA"),"Só em ações: o preço vem subindo. Ainda não é motivo para comprar."),
     li(chip("AGUARDAR"),"Não é hora de entrar."),li(chip("EVITAR"),"Tem sinais de golpe. Fique longe."),li("sem sinal","A regra não achou nada nessa ação."))]],
   ["O que a ARK exige de uma memecoin",()=>[pg("Só quando tudo isto é verdade ao mesmo tempo:"),h("ul",null,null,um("Nenhum sinal de golpe nas primeiras compras."),um("Pelo menos 100 negociações: tem movimento de verdade."),
-    um("US$ 15 mil ou mais no caixa da moeda. Sem isso, você compra e não consegue vender.")),pg("Sinal de golpe é, por exemplo, poucas pessoas comprarem quase tudo no começo, ou muitas pagarem o mesmo valor, como robôs. "+resumoTeste())]],
+    um("US$ 30 mil ou mais no caixa da moeda. Com menos, poucas vendas derrubam o preço.")),pg("Sinal de golpe é, por exemplo, poucas pessoas comprarem quase tudo no começo, ou muitas pagarem o mesmo valor, como robôs. "+resumoTeste())]],
   ["O que faz uma ação ficar em ALTA",()=>[h("ul",null,null,um("O preço está acima da média dos últimos 20 e dos últimos 50 dias de bolsa. Ou seja: vem subindo."),um("O RSI está entre 40 e 60. Ele é um termômetro de 0 a 100: perto de 0 está frio, perto de 100 está quente demais.")),
     pg("Se faltar alguma coisa, o card diz o quê. Testamos essa regra em 19 anos de bolsa: ela não ganhou da média do mercado. Por isso o card diz ALTA, e não COMPRAR.")]],
   ["Como saber se ela acerta",()=>[pg("Em “quanto acerta”, o card mostra a nota da ARK: de todos os avisos iguais, quantos se confirmaram."),pg("Ao lado vem o que acontece mesmo sem aviso. Se o aviso não passa desse número, ainda não ajuda a escolher, e o card diz isso.")]],
