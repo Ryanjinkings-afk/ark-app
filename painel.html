@@ -281,7 +281,7 @@ code{font-family:var(--mono);font-size:var(--f1);background:var(--graf);padding:
   <p class="nota" id="entNota"></p>
   <div class="bloco"><h2>Entradas</h2>
     <div class="rolar"><table class="pilha"><thead><tr><th>Token</th><th>Entrada</th><th class="num">Liquidez</th><th class="num">1 h</th><th class="num">24 h</th><th class="num">72 h</th><th>Motivo</th></tr></thead><tbody id="entLista"></tbody></table></div></div>
-  <p class="nota bloco">Simulação para medir o modelo. Piloto aprovado (DEC-060); critério e custo seguem em hipótese até juntar ao menos 15 entradas em 2 semanas.</p>
+  <p class="nota bloco">Simulação para medir o modelo. Piloto aprovado (DEC-060); critério e custo seguem em hipótese.</p>
 </section>
 
 <section id="v-registro" hidden>
@@ -407,7 +407,7 @@ const agoraMs=()=>Math.max(Date.now()+(LOCAL?+(E&&E.desvio_s)||0:0)*1000,Date.pa
 const ha=iso=>{if(!iso)return"—";const t=Date.parse(iso);if(isNaN(t))return"—";const s=(agoraMs()-t)/1000;
   if(s<60)return"agora";if(s<3600)return`há ${Math.round(s/60)} min`;if(s<86400)return`há ${Math.round(s/3600)} h`;return new Date(t).toLocaleDateString("pt-BR",FUSO)};
 const pctTxt=v=>v==null?"—":(100*v).toLocaleString("pt-BR",{maximumFractionDigits:0})+"%";
-const hora=iso=>{if(!iso)return"—";const d=new Date(iso);return isNaN(d)?"—":d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",...FUSO}).replace(",","")};
+const hora=iso=>{if(!iso)return"—";const l=/^\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d)(:\d\d)?$/.exec(iso);if(l)return l[2]+"/"+l[1]+" "+l[3];  /* sem fuso: relógio de parede do PC (Agendador) */const d=new Date(iso);return isNaN(d)?"—":d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",...FUSO}).replace(",","")};
 
 // vocabulário: o que o usuário entende, não o nome interno
 const VEREDITO={critico:"Crítico",alto:"Alto",medio:"Médio",baixo:"Sem sinal"};
@@ -576,20 +576,22 @@ const registro=()=>{const rg=(E&&E.registro)||{};const ps=rg.previsoes||[],esp=(
     <td data-l="Desfecho">${d?`<span class="desf ${d[0]}">${d[1]}</span>`:`<span class="sec tab">${p.lacrada?"lacrada":resta>0?"faltam "+(resta>=1?Math.ceil(resta)+" h":"minutos"):"conferindo"}</span>`}</td></tr>`}).join("")
     :`<tr><td colspan="7" class="vazio">Nada neste filtro.</td></tr>`};
 // entradas simuladas (piloto no papel)
+const piso=v=>v==null?v:Math.max(v,-1);  // como no app: ninguém perde mais que o investido
 const pctG=v=>v==null?"—":(v>0?"+":"")+(100*v).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
 const celG=(e,h)=>{const m=e["medida_"+h+"h"],g=e["ganho_"+h+"h"];
-  return m==="ok"?`<span class="desf ${g>0?"sobreviveu":"colapso"}">${pctG(g)}</span>`:`<span class="sec">${m==="perdida"?"perdida":"aguardando"}</span>`};
+  return m==="ok"?`<span class="desf ${g>0?"sobreviveu":"colapso"}">${pctG(piso(g))}</span>`:`<span class="sec">${m==="perdida"?"perdida":"aguardando"}</span>`};
 const entradas=()=>{const en=(E&&E.entradas)||{},ls=en.entradas||[],r=en.resumo||{};
+  const med=h=>{const g=ls.map(e=>e["ganho_"+h+"h"]).filter(v=>v!=null).map(piso);return g.length?g.reduce((s,v)=>s+v,0)/g.length:null},nova=Math.min(60,ls.filter(e=>e.liq_usd>=3e4&&e.ts_utc>="2026-12-23T00:00:00Z"&&e.ts_utc<"2027-04-30"&&e.ganho_1h!=null).length);
   $("nEnt").textContent=ls.length||"";
   if(!en.disponivel){$("entTitulo").textContent=en.erro?"Entradas: leitura falhou":"Entradas simuladas";$("entFatos").innerHTML="";
     $("entNota").textContent=en.erro||"O scanner ainda não gerou dados.";$("entLista").innerHTML="";return}
   $("entTitulo").textContent=r.acerto!=null?`${pctTxt(r.acerto)} das entradas ganharam em 24 h`:ls.length?`${ls.length} entrada${ls.length===1?"":"s"} simulada${ls.length===1?"":"s"}, nenhuma medida em 24 h ainda`:"Entradas simuladas";
   $("entFatos").innerHTML=[[ls.length,"entradas registradas"],[r.acerto==null?"—":pctTxt(r.acerto),"ganharam em 24 h",r.acerto!=null&&r.acerto>=.5?"ok":""],
-    [pctG(r.ganho_medio_1h),"ganho médio em 1 h"],[pctG(r.ganho_medio_24h),`ganho médio em 24 h (custo médio ${r.custo_medio==null?"—":pctG(r.custo_medio).replace("+","")})`],
-    [pctG(r.ganho_medio_custo_alto),"ganho médio em 24 h com custo de 5%"],[r.acerto_custo_alto==null?"—":pctTxt(r.acerto_custo_alto),"ganharam em 24 h com custo de 5%"],[pctG(r.ganho_medio_72h),"ganho médio em 72 h"]]
+    [pctG(med(1)),"ganho médio em 1 h"],[pctG(med(24)),`ganho médio em 24 h (custo médio ${r.custo_medio==null?"—":pctG(r.custo_medio).replace("+","")})`],
+    [pctG(piso(r.ganho_medio_custo_alto)),"ganho médio em 24 h com custo de 5%"],[r.acerto_custo_alto==null?"—":pctTxt(r.acerto_custo_alto),"ganharam em 24 h com custo de 5%"],[pctG(med(72)),"ganho médio em 72 h"],[nova+" de 60","medidas na regra nova (DEC-058): caixa de US$ 30 mil, saída em 1 h; conta desde 23/12, resultado só com 60 medidas ou em 30/04/2027"]]
     .map(f=>`<div><b class="tab ${f[2]||""}">${f[0]}</b><span>${f[1]}</span></div>`).join("");
-  $("entNota").textContent=`Critério (hipótese): nível baixo, nenhum alerta de saída, ao menos ${en.min_tx} transações e liquidez de ${usd(en.liq_min)} ou mais. `+
-    `Medidas: ${r.medidas_1h||0} em 1 h, ${r.medidas_24h||0} em 24 h, ${r.medidas_72h||0} em 72 h; perdidas (token sumiu ou medida atrasou, contadas como perda total): ${(r.perdidas_1h||0)+(r.perdidas_24h||0)+(r.perdidas_72h||0)}.${en.cadeia_ok===false?" ATENÇÃO: a cadeia de hashes não confere, o registro foi alterado por fora.":""} Meta do piloto: 15 entradas em 2 semanas.`;
+  $("entNota").textContent=`Critério de registro do piloto (hipótese): nível baixo, nenhum alerta de saída, ao menos ${en.min_tx} transações e liquidez de ${usd(en.liq_min)} ou mais. `+
+    `Medidas: ${r.medidas_1h||0} em 1 h, ${r.medidas_24h||0} em 24 h, ${r.medidas_72h||0} em 72 h; perdidas (token sumiu ou medida atrasou, contadas como perda total): ${(r.perdidas_1h||0)+(r.perdidas_24h||0)+(r.perdidas_72h||0)}.${en.cadeia_ok===false?" ATENÇÃO: a cadeia de hashes não confere, o registro foi alterado por fora.":""} O app só mostra COMPRAR com caixa de US$ 30 mil ou mais (DEC-058).`;
   $("entLista").innerHTML=ls.length?ls.map(e=>`<tr><td data-l="Token"><a href="${dex(e.mint)}" target="_blank" rel="noopener">${esc(e.simbolo||curto(e.mint))}</a> <span class="end sec">${esc(curto(e.mint))}</span></td>
     <td data-l="Entrada" class="tab">${hora(e.ts_utc)}</td><td class="num tab" data-l="Liquidez">${usd(e.liq_usd)}</td>
     ${[1,24,72].map(h=>`<td class="num tab" data-l="${h} h">${celG(e,h)}</td>`).join("")}<td data-l="Motivo" class="sec">${esc(e.motivo)}</td></tr>`).join("")
