@@ -44,7 +44,7 @@ function lerNum(t){
   return s==="."&&/^[1-9]\d{0,2}\.\d{3}$/.test(t)?+n.join(""):+n.join(".");  // 1.000 é mil, como nos valores em reais
 }
 // Quantidade vem copiada de carteira em português ou inglês: "1.500" pode ser mil e quinhentas ou uma e meia. Aí a tela pergunta.
-const duvida=t=>{const m=/^([1-9]\d{0,2})[.,](\d{3})$/.exec(String(t).trim());if(!m)return "";const d=m[2].replace(/0+$/,"");
+const duvida=t=>{const m=/^([1-9]\d{0,2})[.,](\d{3})$/.exec(String(t).replace(/\s/g,""));if(!m)return "";const d=m[2].replace(/0+$/,"");
   return m[0]+" é "+m[1]+m[2]+" ou "+m[1]+(d?","+d+(d.length===3?"0":""):"")+"? Escreva de um desses dois jeitos."};
 const lerQtd=t=>duvida(t)?NaN:lerNum(t);
 const lerDin=t=>lerNum(String(t).replace(/R\$/gi,""));
@@ -52,10 +52,10 @@ const qtdTxt=q=>q.toLocaleString("pt-BR",{maximumFractionDigits:q>=1e3?2:q>=1?4:
 const nomeLimpo=s=>[...String(s||"").replace(/[\p{C}<>,;]/gu,"").trim()].slice(0,24).join("");
 
 // ---------- dados ----------
-let OPS=null,opsErro="",opsIndo=null,DOLAR=null,COTAS={},cotasEm=0,lidasEm=0,lidasAs="",precoFalhou=false,histAberto=false;
+let OPS=null,opsVelha=false,opsErro="",opsIndo=null,DOLAR=null,COTAS={},cotasEm=0,lidasEm=0,lidasAs="",precoFalhou=false,histAberto=false;
 const nuvem=()=>window.ARK_NUVEM;
 let conta=0;  // muda quando a sessão acaba: resposta que ainda vinha da conta anterior é descartada
-function esquecerCarteira(){conta++;OPS=null;opsErro="";opsIndo=null;try{localStorage.removeItem(PRECOS)}catch(e){}const d=$("janela");if(d.open)d.close();if(ativa==="carteira")$("ramo").replaceChildren()}
+function esquecerCarteira(){conta++;OPS=null;opsVelha=false;opsErro="";opsIndo=null;try{localStorage.removeItem(PRECOS)}catch(e){}const d=$("janela");if(d.open)d.close();if(ativa==="carteira")$("ramo").replaceChildren()}
 function lerOps(){
   if(opsIndo)return opsIndo;
   const de_quem=conta,vai=(async()=>{
@@ -66,11 +66,13 @@ function lerOps(){
         if(!r.ok)throw 0;
         const p=await r.json();l.push(...p);if(p.length<1000)break;
       }
-      if(de_quem===conta){OPS=l;opsErro=""}
-    }catch(e){if(de_quem===conta)opsErro="A sua carteira não carregou agora. Nada foi perdido."}
+      if(de_quem===conta){OPS=l;opsVelha=false;opsErro=""}
+    }catch(e){if(de_quem===conta){opsVelha=!!OPS;opsErro="A sua carteira não carregou agora. Nada foi perdido."}}
   })().finally(()=>{if(opsIndo===vai)opsIndo=null});
   return opsIndo=vai;
 }
+// depois de gravar ou apagar: a leitura que já vinha pode ser de antes da mudança
+const reler=async()=>{await opsIndo;await lerOps()};
 const pega=u=>fetch(u,{referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():Promise.reject());
 // a fonte devolve o par principal de cada moeda (conferido em 22/12); se vier mais de um, vale o de maior caixa
 async function lerMoedas(mints){
@@ -79,7 +81,7 @@ async function lerMoedas(mints){
     if(!Array.isArray(l))throw 0;  // resposta estranha não é "moeda sem mercado"
     mints.slice(i,i+30).forEach(m=>{
       const p=l.filter(x=>x.baseToken?.address===m&&+x.priceUsd>0).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
-      COTAS[m]=p?{usd:+p.priceUsd,caixa:p.liquidity?.usd??null,nome:nomeLimpo(p.baseToken.symbol)}:null;
+      COTAS[m]=p?{usd:+p.priceUsd,caixa:p.liquidity?.usd??null,nome:nomeLimpo(p.baseToken.symbol),em:agoraMs()}:null;
     });
   }
 }
@@ -126,12 +128,15 @@ function carteira(){
     const a=h("a",null,"Abrir o site da ARK");a.href="https://ryanjinkings-afk.github.io/ark-app/#carteira";
     return el.append(h("div","vazio",null,h("b",null,"A carteira fica na sua conta"),h("span",null,"Entre pelo site para ver e anotar. "),a));
   }
-  el.append(h("p","fonte","Anote o que comprou e vendeu. Outros usuários não veem; só quem administra a ARK tem acesso técnico ao banco. Os preços vêm da DEX Screener, que recebe quais moedas consultar, nunca os seus valores. A ARK nunca pede a senha nem as palavras secretas da sua carteira."));
+  const priv=h("p","fonte","Anote o que comprou e vendeu. Outros usuários não veem; só quem administra a ARK tem acesso técnico ao banco. Os preços vêm da DEX Screener, que recebe quais moedas consultar, nunca os seus valores. A ARK nunca pede a senha nem as palavras secretas da sua carteira.");
+  if(OPS?.length)el.append(h("details",null,null,h("summary",null,"Quem vê a sua carteira"),priv));else el.append(priv);
   if(!OPS){
     if(opsErro)return el.append(h("div","vazio",null,h("b",null,opsErro),botao("Tentar de novo","",()=>{opsErro="";tudo()})));
     el.append(h("p","sec","Carregando a sua carteira"));
     return void lerOps().then(()=>{if(ativa==="carteira")tudo()});
   }
+  if(opsVelha)el.append(h("p","neg","A lista pode estar desatualizada. Tentando de novo."));
+  if(opsVelha)lerOps().then(()=>{if(!opsVelha&&ativa==="carteira"&&!$("janela").open)tudo()});  // o que está na tela pode não ser o que está no banco: relê até conseguir
   const pos=calcular(OPS);
   if(!OPS.length)return el.append(h("div","vazio",null,h("b",null,"Nenhuma compra anotada"),h("span",null,"Comprou uma moeda ou uma ação? Anote quanto pagou e veja aqui se está ganhando ou perdendo."),h("p",null,null,botao("Anotar compra","sim",()=>anotar()))));
   lerPrecos(pos).then(novo=>{if(novo&&ativa==="carteira"&&!$("janela").open)tudo()});
@@ -144,9 +149,9 @@ function carteira(){
     ...(t.abertas?[bloco(t.semPreco<t.abertas?din(t.vale):"—",(as?"valia às "+as:"vale agora")+(t.semPreco?", "+t.semPreco+" sem preço":"")),bloco(din(t.aberto),"você pagou pelo que tem"),...(t.semPreco<t.abertas?[bloco(ganho(t.naMao),"se vendesse tudo "+(as?"às "+as:"agora"))]:[])]:[]),
     ...(pos.some(p=>p.recebido)?[bloco(ganho(t.realizado),"já realizado nas vendas")]:[])));
   const ruins=pos.filter(p=>p.falta);
-  if(ruins.length)el.append(h("p","neg","As vendas de "+ruins.map(p=>p.ativo).join(", ")+" passam do que você anotou como compra. A parte sem compra fica fora do ganho. Falta anotar uma compra, há uma venda a mais ou a ordem está trocada."));
+  if(ruins.length)el.append(h("p","neg","As vendas de "+ruins.map(p=>p.ativo).join(", ")+" passam do que você anotou como compra. A parte sem compra fica fora do ganho. Falta anotar uma compra ou há uma venda a mais. Se anotou a venda antes da compra, apague a venda e anote de novo."));
   if(abertas.length)el.append(h("h2","sep","O que você tem"),tabela(abertas.sort((a,b)=>(valorDe(b)??b.custo)-(valorDe(a)??a.custo)),false));
-  if(DOLAR&&abertas.some(p=>p.mercado!=="b3"))el.append(h("p","nota","Moedas: estimativa do que você receberia vendendo tudo "+(as?"às "+as+", porque o preço não atualizou":"agora")+", sem contar taxas. Ações: último fechamento lido. Dólar de "+DOLAR.data+": "+reais(DOLAR.v)+", do Banco Central."));
+  if(DOLAR&&abertas.some(p=>p.mercado!=="b3"))el.append(h("p","nota","Moedas: estimativa do que você receberia vendendo tudo "+(as?"às "+as+", porque o preço não atualizou":"agora")+", sem contar taxas; na venda de verdade pode sair diferente. Ações: último fechamento lido. Dólar de "+DOLAR.data+": "+reais(DOLAR.v)+", do Banco Central."));
   if(fechadas.length)el.append(h("h2","sep","O que você já vendeu"),tabela(fechadas,true));
   const d=h("details","sep",null,h("summary",null,"Todas as anotações ("+OPS.length+")"),h("ul","alertas",null,...[...OPS].reverse().map(linhaOp)),
     h("div","acoes",null,botao("Baixar planilha","",baixar),botao("Apagar tudo","",apagarTudo)));
@@ -170,7 +175,7 @@ function linhaOp(o){
     botao("Apagar","",async e=>{
       if(!confirm("Apagar esta "+(o.tipo==="compra"?"compra":"venda")+" de "+o.ativo+"? Não dá para desfazer."))return;
       const b=e.target;b.disabled=true;
-      if(await manda("carteira?id=eq."+o.id,{method:"DELETE"})){await lerOps();tudo()}else{b.disabled=false;b.textContent="Não apagou"}
+      if(await manda("carteira?id=eq."+o.id,{method:"DELETE"})){await reler();tudo()}else{b.disabled=false;b.textContent="Não apagou"}
     }));
 }
 const manda=async(c,op)=>{try{const r=await nuvem().chamar(c,op);if(r.ok||r.status===409)return r.status;opsErroMsg=/carteira cheia/.test(await r.text())?"A carteira chegou ao limite de 2.000 anotações.":"Não salvou. Tente de novo.";return false}catch(e){opsErroMsg="Sem conexão. Tente de novo.";return false}};
@@ -197,7 +202,7 @@ function formulario(titulo,campos,rotulo,montar,previa){
     b.disabled=true;b.textContent="Salvando";
     const para=x=>{if(!f.isConnected||!$("janela").open)return alert(titulo+": "+x);erro.textContent=x;b.disabled=false;b.textContent=rotulo};
     const foi=await manda("carteira",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({id,...o})}),msg=opsErroMsg;
-    await lerOps();
+    await reler();
     const g=OPS?.find(x=>x.id===id);  // a resposta pode se perder depois de gravar: o que vale é o que está no banco
     if(g?!mesma(g,o):!foi||foi===409){
       if(ativa==="carteira")tudo();
@@ -218,6 +223,7 @@ function anotar(pre={}){
   let mexeu=false,mint=null,lendo=false,exata=null;
   const cEnd=campo("Endereço da moeda",end,"end"),cCod=campo("Código da ação",cod,"cod"),meme=()=>merc.value==="memecoins",cota=()=>mint&&COTAS[mint];
   const quanto=()=>exata??lerQtd(qtd.value),unit=()=>{const v=lerDin(val.value),q=quanto();return numOk(v)&&q>0?v/q:null};
+  const quandoLi=()=>agoraMs()-cota().em>12e4?"às "+hora(new Date(cota().em).toISOString()).slice(-5):"agora";  // janela aberta há tempo: o preço já não é de agora
   const sugere=()=>{  // compra de agora: a quantidade sai do preço; a pessoa troca pelo número da carteira dela
     if(mexeu)return;exata=null;if(!meme()){qtd.value="";return}
     const v=lerDin(val.value),c=cota();if(c&&DOLAR&&numOk(v)&&agoraMs()-Date.parse(dia.value)<6e5)exata=v/(c.usd*DOLAR.v);qtd.value=exata?qtdTxt(exata):"";
@@ -235,8 +241,8 @@ function anotar(pre={}){
     return {tipo:"compra",mercado:merc.value,ativo:a,...(meme()?{mint}:{}),quantidade:q,valor_brl:v,feita_em:t};
   },()=>{
     sugere();const c=cota(),u=unit(),q=quanto();
-    return [meme()&&mint?(lendo?"Buscando a moeda.":c?c.nome+(DOLAR?", "+cada(c.usd*DOLAR.v)+" cada agora.":"."):(c===null?"Sem negociação agora.":"O preço não carregou.")+" Dá para anotar mesmo assim."):"",
-      u?qtdTxt(q)+" a "+cada(u)+" cada."+(!mexeu&&meme()?" Calculei pelo preço de agora: se a sua carteira mostra outro número, troque.":""):exata==null?duvida(qtd.value):""].filter(Boolean).join(" ");
+    return [meme()&&mint?(lendo?"Buscando a moeda.":c?c.nome+" ("+mint.slice(0,4)+"…"+mint.slice(-4)+")"+(DOLAR?", "+cada(c.usd*DOLAR.v)+" cada "+quandoLi()+".":"."):(c===null?"Sem negociação agora.":"O preço não carregou.")+" Dá para anotar mesmo assim."):"",
+      u?qtdTxt(q)+" a "+cada(u)+" cada."+(!mexeu&&meme()?" Calculei pelo preço "+(quandoLi()==="agora"?"de agora":"das "+quandoLi().slice(3))+": se a sua carteira mostra outro número, troque.":""):exata==null?duvida(qtd.value):""].filter(Boolean).join(" ");
   });
   const troca=()=>{cEnd.hidden=!meme();cCod.hidden=meme();cod.placeholder=merc.value==="b3"?"Exemplo: PETR4":"Exemplo: AAPL"};
   const busca=async()=>{
@@ -274,6 +280,62 @@ function digitar(p){
   janela("Preço de hoje",f);
 }
 
+// ---------- acompanhar até 3 moedas (só neste aparelho) ----------
+const SEGUE="ark.segue",MAX_SEGUE=3;
+const lerSegue=()=>{try{const l=JSON.parse(localStorage.getItem(SEGUE));return Array.isArray(l)?l.filter(x=>x&&B58.test(x.mint||"")).slice(0,MAX_SEGUE):[]}catch(e){return []}};
+const gravarSegue=l=>{try{localStorage.setItem(SEGUE,JSON.stringify(l));return true}catch(e){return false}};
+// visita nova = mais de 30 minutos sem ler: a leitura anterior vira a base da comparação
+const lida=(x,n)=>({...x,base:!x.ult?n:n.ts-x.ult.ts>18e5?x.ult:x.base||x.ult,ult:n});
+function mudanca(x){  // [cor, texto]
+  const a=x.base,b=x.ult;if(!b)return ["sec","ainda sem leitura"];
+  if(b.fora)return ["neg","sem mercado agora: pode não haver como vender"];
+  if(!a||a.ts===b.ts)return ["sec","acompanhando desde "+hora(new Date(b.ts).toISOString())+": volte depois para ver o que mudou"];
+  const usd=v=>"US$ "+Math.round(v).toLocaleString("pt-BR"),l=[],k=a.caixa>0&&b.caixa!=null?b.caixa/a.caixa-1:0,p=a.usd>0&&b.usd>0?b.usd/a.usd-1:0;
+  if(a.fora)l.push("voltou a ter mercado");
+  if(Math.abs(k)>=.05)l.push("caixa "+(k<0?"caiu":"subiu")+" de "+usd(a.caixa)+" para "+usd(b.caixa));
+  if(a.caixa>0&&b.caixa==null)l.push("a fonte não informa mais o caixa");
+  if(Math.abs(p)>=.01)l.push("preço "+(p<0?"caiu ":"subiu ")+pct(Math.abs(p),0));
+  return [k<=-.05||p<=-.01||a.caixa>0&&b.caixa==null?"neg":l.length?"pos":"sec","desde "+hora(new Date(a.ts).toISOString())+": "+(l.join("; ")||"quase nada mudou")];
+}
+// soma todos os mercados, como a conferência: olhar só o maior daria "caixa caiu" quando o dinheiro muda de um para outro
+function lerTodos(m,r){
+  const l=r.filter(p=>p.baseToken?.address===m&&+p.priceUsd>0),cx=l.map(p=>p.liquidity?.usd).filter(v=>typeof v==="number");
+  if(!l.length)return {ts:agoraMs(),fora:true};
+  return {ts:agoraMs(),usd:+l.sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0].priceUsd,caixa:cx.length?cx.reduce((s,v)=>s+v,0):null};
+}
+let segueEm=0,segueFalhou=false,segueIndo=null;
+const lerSeguidas=()=>segueIndo||(segueIndo=buscarSeguidas().finally(()=>{segueIndo=null}));  // a tela pode ser refeita no meio: as duas esperam a mesma resposta
+async function buscarSeguidas(){
+  const l=lerSegue();if(!l.length||document.hidden||Date.now()-segueEm<55e3)return false;  // aba escondida não conta como visita
+  segueEm=Date.now();
+  const lidas={};
+  await Promise.all(l.map(({mint:m})=>pega("https://api.dexscreener.com/token-pairs/v1/solana/"+m).then(r=>{if(Array.isArray(r))lidas[m]=lerTodos(m,r)}).catch(()=>{})));
+  segueFalhou=l.some(x=>!lidas[x.mint]);
+  // relê o aparelho: outra aba pode ter mudado a lista enquanto a resposta vinha
+  gravarSegue(lerSegue().map(x=>lidas[x.mint]?lida(x,lidas[x.mint]):x));
+  return true;
+}
+function seguidas(){
+  const l=lerSegue();if(!l.length)return null;
+  const s=h("section","sep",null,h("h2",null,"Moedas que você acompanha"),h("ul","alertas",null,...l.map(x=>{const [c,t]=mudanca(x),ver=h("button","lk",nomeLimpo(x.nome)||x.mint.slice(0,6)),fora=h("button","lk","Parar");
+    ver.type=fora.type="button";ver.onclick=()=>conferir(x.mint);fora.ariaLabel="Parar de acompanhar "+(nomeLimpo(x.nome)||x.mint.slice(0,6));fora.onclick=()=>{gravarSegue(lerSegue().filter(y=>y.mint!==x.mint));tudo()};
+    return h("li","segue",null,ver,fora,h("span",c,t))})),
+    h("p","nota",(segueFalhou?"Não atualizou agora. ":"")+"A lista fica neste aparelho. Preço e caixa: DEX Screener."));
+  lerSeguidas().then(novo=>{if(novo&&s.isConnected){const n=seguidas();n?s.replaceWith(n):s.remove()}});
+  return s;
+}
+function botaoSeguir(mint,nome){
+  const tem=()=>lerSegue().some(x=>x.mint===mint),txt=()=>tem()?"Parar de acompanhar":"Acompanhar";
+  const b=botao(txt(),"",()=>{
+    const l=lerSegue();
+    if(tem())gravarSegue(l.filter(x=>x.mint!==mint));
+    else if(l.length>=MAX_SEGUE){b.textContent="Você já acompanha "+MAX_SEGUE;return}
+    else if(!gravarSegue([...l,{mint,nome:nomeLimpo(nome)}])){b.textContent="Falhou ao salvar";return}
+    segueEm=0;b.textContent=txt();if(ativa==="memecoins")tudo();
+  });
+  return b;
+}
+
 // ---------- levar embora ou apagar ----------
 // célula que começa com = + - @ viraria fórmula ao abrir na planilha
 const celula=v=>{v=String(v??"");if(/^[=+\-@\t]/.test(v))v="'"+v;return /[;,"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -285,5 +347,5 @@ function baixar(){
 async function apagarTudo(e){
   if(!confirm("Apagar as "+OPS.length+" anotações da sua carteira? Não dá para desfazer. Se quiser guardar, baixe a planilha antes."))return;
   const b=e.target;b.disabled=true;
-  if(await manda("carteira?id=not.is.null",{method:"DELETE"})){try{localStorage.removeItem(PRECOS)}catch(e){}await lerOps();tudo()}else{b.disabled=false;b.textContent="Não apagou"}
+  if(await manda("carteira?id=not.is.null",{method:"DELETE"})){try{localStorage.removeItem(PRECOS)}catch(e){}await reler();tudo()}else{b.disabled=false;b.textContent="Não apagou"}
 }

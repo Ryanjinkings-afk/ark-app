@@ -22,7 +22,7 @@ if(volta.has("access_token")||volta.has("error_description"))history.replaceStat
 const css=(el,s)=>{el.style.cssText=s;return el};
 const el=(tag,s,txt)=>{const e=css(document.createElement(tag),s);if(txt)e.textContent=txt;return e};
 // Mesmo sistema visual do app: preto, cromo, aço, cantos retos, Saira, escala 4/8/12/16/24/32 e a marca do cabeçalho.
-const tela=el("div","position:fixed;inset:0;z-index:9999;background:#000;color:#e6e8eb;font:16px/1.5 Saira,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:24px;text-align:left");
+const tela=el("div","position:fixed;inset:0;z-index:9999;background:#000;color:#e6e8eb;font:16px/1.5 Saira,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;gap:32px;padding:24px;text-align:left");
 const titulo=el("div","display:flex;align-items:center;gap:12px;line-height:1.1");
 const logo=el("img","width:72px;height:72px");logo.src="marca/ark-simbolo.svg";logo.alt="";
 // a arca balança devagar, como na água
@@ -56,6 +56,11 @@ function modo(c){criando=c;msg.textContent="";
   esqueci.style.display=c?"none":"";uso.style.display=c?"":"none"}
 trocar.onclick=()=>{modo(!criando);email.focus()};
 form.append(email,senha,entrar,trocar,uso,esqueci);modo(false);caixa.append(form,msg);tela.append(titulo,mar,oque,caixa);
+// quem ainda não tem conta confere uma moeda daqui mesmo; no painel, que não tem a janela do resultado, não aparece
+const provar=el("form","display:flex;gap:8px;width:min(320px,100%);flex-wrap:wrap"),rot=el("label","flex:1 0 100%;font-size:14px","Recebeu uma moeda de alguém? Confira sem conta"),moeda=el("input",email.style.cssText+";flex:1;min-width:0"),ir=el("button",trocar.style.cssText+";padding:0 16px","Conferir");
+moeda.id="moeda-aberta";rot.htmlFor=moeda.id;moeda.placeholder="endereço ou link";moeda.autocomplete="off";moeda.spellcheck=false;ir.type="submit";
+provar.onsubmit=e=>{e.preventDefault();conferir(moeda.value)};provar.append(rot,moeda,ir);
+if(document.getElementById("janela")&&!recuperar)tela.append(provar);
 if(recuperar){email.remove();email.required=false;esqueci.remove();trocar.remove();uso.remove();senha.placeholder="nova senha";senha.autocomplete="new-password";senha.minLength=8;senha.setAttribute("aria-label","Nova senha");entrar.textContent="Salvar senha"}
 
 esqueci.onclick=async()=>{
@@ -71,12 +76,12 @@ esqueci.onclick=async()=>{
 // Sair e o aviso de dado velho moram no cabeçalho da página (.saude no app, .barra no painel); fixo no canto só se não houver cabeçalho
 const topo=document.querySelector("header .saude,header.barra");  // no painel, .saude também é a lista de saúde
 const sair=el("button","font:inherit;font-size:inherit;color:#9aa0a9;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:none","Sair");
-sair.onclick=()=>{guardar(null);location.reload()};
+sair.onclick=()=>{guardar(null);localStorage.removeItem("ark.segue");location.reload()};  // só aqui: sessão vencida não apaga a lista do dono
 if(topo&&topo.classList.contains("barra"))sair.style.cssText+=";font-size:12px;padding:0 16px;border-left:1px solid #2c3036;text-decoration:none";
 else if(!topo)sair.style.cssText+=";position:fixed;right:16px;bottom:16px;z-index:9998;font-size:12px";
 document.body.append(tela);(topo||document.body).append(sair);
 
-function mostrar(texto,comForm){window.LOGIN=!!comForm;window.CARREGANDO=!comForm;msg.textContent=texto||"";form.style.display=comForm?"flex":"none";tela.style.display="flex";sair.style.display=comForm?"none":""}
+function mostrar(texto,comForm){window.LOGIN=!!comForm;window.CARREGANDO=!comForm;msg.textContent=texto||"";form.style.display=comForm?"flex":"none";provar.style.display=comForm?"flex":"none";tela.style.display="flex";if(comForm&&typeof abrirLink==="function")abrirLink();sair.style.display=comForm?"none":""}
 
 form.onsubmit=async ev=>{
   ev.preventDefault();entrar.disabled=true;msg.textContent="";
@@ -121,7 +126,7 @@ async function trocarToken(s){
 }
 
 // a carteira chama o banco por aqui e nunca vê o token; quem decide o que cada conta lê e grava é a RLS
-window.ARK_NUVEM={async chamar(caminho,op={}){
+window.ARK_NUVEM={criar(){modo(true);email.focus()},async chamar(caminho,op={}){
   const vai=()=>fetch(API+"/rest/v1/"+caminho,{...op,headers:{...cab(sessao()?.t),...op.headers}});
   const r=await vai();
   return r.status===401&&await renovar(sessao())?vai():r;
