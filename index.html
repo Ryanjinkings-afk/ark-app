@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://ktspzitkgozcuchciqkw.supabase.co https://api.dexscreener.com https://api.geckoterminal.com https://api.bcb.gov.br; frame-src https://*.tradingview-widget.com https://*.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://ktspzitkgozcuchciqkw.supabase.co https://api.dexscreener.com https://api.geckoterminal.com https://api.bcb.gov.br https://api.usaspending.gov; frame-src https://*.tradingview-widget.com https://*.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ARK — Market Intelligence</title>
 <link rel="icon" href="favicon.png?v=ark2">
@@ -105,6 +105,7 @@ td{padding:var(--e2) var(--e3) var(--e2) 0;border-top:1px solid var(--linha);ver
 th:last-child,td:last-child{padding-right:0}
 td.d,th.d{text-align:right}
 #ramo .res .neg{color:var(--carm)}#ramo .res .pos{color:var(--verde)}.pos{color:var(--verde)}.neg{color:var(--carm)}
+.def{list-style:none;margin:var(--e4) 0 0;padding:0}.def li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--e1) var(--e3);align-items:baseline;padding:var(--e3) 0;border-top:1px solid var(--linha)}.def .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.def b{overflow-wrap:anywhere}.def .lk{min-height:32px}.def i{grid-column:1/-1;display:block;height:6px;background:linear-gradient(90deg,var(--marca),rgba(232,0,0,.35))}.def span:empty:not(.val){display:none}
 .alertas{list-style:none;margin:0;padding:0}
 .alertas li{overflow-wrap:anywhere;padding:var(--e2) 0;border-top:1px solid var(--linha);font-size:var(--f2)}
 .alertas time{display:block;font-size:var(--f1);color:var(--aco)}
@@ -231,6 +232,7 @@ dialog iframe{display:block;width:100%;height:240px;border:0;background:var(--gr
 <script src="nuvem.js?v=f04b8a10"></script>
 <script src="estado.js?app=1"></script>
 <script src="carteira.js?v=1a234ba5"></script>
+<script src="defesa.js?v=fc7941a8"></script>
 <script>
 let E=window.ESTADO||null,ativa=(location.hash||"").slice(1);
 const $=id=>document.getElementById(id);
@@ -437,7 +439,7 @@ function simular(a,chave){
   return h("div","painel",null,...calc,h("div","valor",null,b,x));
 }
 // DEC-056: ação abre o gráfico do próprio TradingView em moldura isolada; memecoin busca caixa e preço na hora, direto do aparelho. Nada disso passa pela ARK nem fica gravado
-const BOLSA={JPM:"NYSE",SPY:"AMEX"};
+const BOLSA={JPM:"NYSE",SPY:"AMEX",LMT:"NYSE",RTX:"NYSE",GD:"NYSE",BA:"NYSE",NOC:"NYSE",LHX:"NYSE"};
 function janela(titulo,...corpo){
   const d=$("janela"),t=h("h2",null,titulo),b=h("button","btn","Fechar");t.id="j-t";t.tabIndex=-1;b.type="button";b.onclick=()=>d.close();
   d.replaceChildren(t,...corpo,h("nav",null,null,b));if(!d.open)d.showModal();d.scrollTop=0;t.focus();
@@ -555,7 +557,8 @@ function lembrar(){
   try{localStorage.setItem(VISTO,JSON.stringify(m))}catch(e){}
 }
 const EMPRESA={AMZN:"Amazon",TSLA:"Tesla",AAPL:"Apple",MSFT:"Microsoft",NVDA:"Nvidia",GOOGL:"Google",META:"Meta (Facebook, Instagram)",JPM:"Banco JPMorgan",SPY:"Fundo das 500 maiores dos EUA",QQQ:"Fundo de tecnologia dos EUA",
-  PETR4:"Petrobras",VALE3:"Vale",ITUB4:"Itaú",BBDC4:"Bradesco",WEGE3:"WEG"};
+  PETR4:"Petrobras",VALE3:"Vale",ITUB4:"Itaú",BBDC4:"Bradesco",WEGE3:"WEG",
+  LMT:"Lockheed Martin",RTX:"RTX (Raytheon)",GD:"General Dynamics",BA:"Boeing",NOC:"Northrop Grumman",LHX:"L3Harris",PLTR:"Palantir",EMBJ3:"Embraer"};
 function ativo(a,chave){
   const li=h("li","ativo");
   const sinal=a.sinal?h("span","sn sinal "+a.sinal,null,h("i",null,FORMA[a.sinal]),rotulo(a,chave)):h("span","sn sec","sem sinal");
@@ -817,15 +820,15 @@ function abertura(){
   const vig=setInterval(()=>{const t=performance.now()-t0;if(window.LOGIN||(t>MONTA&&(E&&E.ramos||t>8000)))sair_()},60);
   o.onclick=()=>{if(E&&E.ramos)sair_()};
 }
-// para quem conhece: sete toques seguidos na marca
+// para quem conhece: sete toques seguidos na marca param o tempo e abrem (ou fecham) o Projeto Shadow
 let toques=[];
 function eco(){
   if($("eco"))return;
   const r=document.querySelector(".marca img").getBoundingClientRect(),x=r.left+r.width/2+"px",y=r.top+r.height/2+"px";
   const e=h("div","eco","o tempo parou",h("i"));e.id="eco";e.style.setProperty("--x",x);e.style.setProperty("--y",y);e.setAttribute("aria-hidden","true");document.body.append(e);
-  if(calmo)return setTimeout(()=>e.remove(),1800);
+  if(calmo)return setTimeout(()=>{e.remove();trocarDefesa()},1800);
   const f=`circle(0px at ${x} ${y})`,c=`circle(150vmax at ${x} ${y})`;
-  e.animate({clipPath:[f,c,c,f],offset:[0,.2,.85,1]},{duration:3200,easing:"ease-in-out",fill:"both"}).onfinish=()=>e.remove();
+  e.animate({clipPath:[f,c,c,f],offset:[0,.2,.85,1]},{duration:3200,easing:"ease-in-out",fill:"both"}).onfinish=()=>e.remove();setTimeout(trocarDefesa,2000);  // troca com a tela coberta: o tempo volta já na área
   e.lastChild.animate({transform:["translateX(-100%)","translateX(100%)"]},{duration:420,delay:1300,easing:"cubic-bezier(.6,0,.2,1)"});
 }
 document.querySelector(".marca").onclick=ev=>{
@@ -837,7 +840,7 @@ document.querySelector(".marca").onclick=ev=>{
 function tudo(){
   if(!E||!E.ramos){$("ramo").replaceChildren(h("div","vazio",null,h("b",null,"Estado indisponível"),h("span",null,"Os dados ainda não chegaram. Tente recarregar em um minuto.")));saude();return}
   vencer();
-  const chaves=[...ORDEM.filter(k=>E.ramos[k]),...Object.keys(E.ramos).filter(k=>!ORDEM.includes(k)),"carteira","simulacoes"];
+  const chaves=[...ORDEM.filter(k=>E.ramos[k]),...Object.keys(E.ramos).filter(k=>!ORDEM.includes(k)),"carteira","simulacoes",...(temDefesa()?["defesa"]:[])];
   if(!chaves.includes(ativa))ativa=chaves[0];
   const foco=document.activeElement&&document.activeElement.id; // a recarga de 60 s não pode tirar o foco da aba
   const ab=$("abas");ab.replaceChildren();
@@ -846,13 +849,14 @@ function tudo(){
     const r=E.ramos[k],ab_=lerSims().filter(s=>!s.fim).length;
     const b=r?h("button",null,r.nome,h("small",null,r.ativos.length?resumoAba(k,r):(viva(situ(r.fonte))?"nenhum ativo agora":"aguardando coleta")))
       :k==="carteira"?h("button",null,"Minha carteira",h("small",null,"o que você comprou"))
+      :k==="defesa"?h("button",null,"Projeto Shadow",h("small",null,"defesa e contratos"))
       :h("button",null,"Simulações",h("small",null,ab_?ab_+(ab_>1?" abertas":" aberta"):"suas simulações"));
     b.id="t-"+k;b.setAttribute("role","tab");b.setAttribute("aria-selected",k===ativa);b.tabIndex=k===ativa?0:-1;
     b.onclick=()=>trocarAba(k);
     b.onkeydown=e=>{const i=chaves.indexOf(k),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){trocarAba(chaves[(i+d+chaves.length)%chaves.length])}};
     ab.append(b);
   });
-  if(ativa==="carteira"){carteira();$("radar").replaceChildren()}else if(ativa==="simulacoes"){sims();$("radar").replaceChildren()}else{ramo(ativa,E.ramos[ativa]);radar()}
+  if(ativa==="carteira"){carteira();$("radar").replaceChildren()}else if(ativa==="simulacoes"){sims();$("radar").replaceChildren()}else if(ativa==="defesa"){defesa();$("radar").replaceChildren()}else{ramo(ativa,E.ramos[ativa]);radar()}
   saude();lembrar();
   if(foco&&$(foco))$(foco).focus();
 }
