@@ -23,6 +23,7 @@ header>*{pointer-events:auto}
 .marca b{display:block;font-size:20px;line-height:1.1;letter-spacing:.02em}.marca small{display:block;color:var(--aco);font-size:12px;font-variant-numeric:tabular-nums}
 #busca{width:min(260px,42vw);min-height:44px;padding:0 12px;border:1px solid var(--linha);background:rgba(0,0,0,.6);border-radius:2px}
 #busca::placeholder{color:var(--aco)}
+#vazio{position:fixed;top:68px;right:var(--lado);margin:0;font-size:14px;color:var(--cromo)}
 .rotulo{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:12px;color:var(--cromo);text-shadow:0 0 6px #000,0 0 3px #000,0 0 2px #000;will-change:transform;opacity:0;transition:opacity .25s}
 .rotulo.hub{font-size:14px;font-weight:600}
 #nota{position:fixed;right:var(--lado);bottom:88px;width:min(360px,calc(100vw - 2*var(--lado)));padding:16px;background:linear-gradient(rgba(0,0,0,.82),rgba(0,0,0,.6));border-top:2px solid var(--marca);transition:opacity .35s,transform .35s;text-shadow:0 0 8px #000,0 0 3px #000}
@@ -43,9 +44,10 @@ nav button[aria-pressed=true]{color:var(--cromo);background:rgba(232,0,0,.22)}na
 <body>
 <canvas id="c" tabindex="0" role="img" aria-label="Mapa em 3D das notas do cérebro da ARK em volta de um buraco negro"></canvas>
 <header>
-  <a class="marca" href="index.html" aria-label="Voltar para a ARK"><img src="marca/ark-simbolo.svg" alt="" width="40" height="40"><span><b>Cérebro</b><small id="conta"></small></span></a>
-  <input id="busca" type="search" placeholder="Buscar no cérebro" aria-label="Buscar no cérebro" autocomplete="off">
+  <a class="marca" href="index.html" aria-label="Voltar para a ARK"><img src="marca/ark-simbolo.svg" alt="" width="40" height="40"><span><b>Cérebro</b><small>‹ Voltar ao app</small></span></a>
+  <input id="busca" type="search" placeholder="Buscar" aria-label="Buscar no cérebro" autocomplete="off">
 </header>
+<p id="vazio" role="status" hidden>Nada encontrado. Tente outra palavra.</p>
 <section id="nota" aria-live="polite" hidden><h1></h1><p class="de"></p><p class="tx"></p><div id="viz"></div></section>
 <nav aria-label="Assuntos"></nav>
 <script src="cerebro-dados.js"></script>
@@ -57,7 +59,6 @@ const D=window.CEREBRO||{notas:[],links:[]},$=i=>document.getElementById(i),calm
 const COR={Lições:[1,.42,.12],Tese:[1,1,1],Perguntas:[1,.86,.8],Padrões:[1,.12,.1],Módulos:[1,.76,.28],Mercado:[.72,.76,.84],Casos:[1,.42,.45],Decisões:[.86,.05,.07],Sistema:[.6,.64,.7],Painéis:[.85,.3,.25],Outros:[.5,.52,.56]};
 const N=D.notas.map((n,i)=>({i,t:n[0],c:n[0].replace(/^\d{4}-\d\d-\d\d (?=.)/,""),g:COR[n[1]]?n[1]:"Outros",tx:n[2]||"",viz:[]}));
 D.links.forEach(([a,b])=>{N[a].viz.push(b);N[b].viz.push(a)});
-$("conta").textContent=N.length+" notas"+(innerWidth<720?"":", "+D.links.length+" ligações");
 const centro=D.visual?N[D.centro]:N.find(n=>n.t==="00 Cérebro");
 // na plataforma as notas vêm sem título: cada estrela conta só de que assunto ela é
 const SOBRE={Lições:"O que a ARK aprendeu medindo, acerto e erro.",Tese:"No que a ARK acredita, e o que provaria que ela está errada.",Perguntas:"Hipóteses com data marcada para a resposta.",Padrões:"Como os golpes funcionam e o sinal que cada um deixa.",Módulos:"As partes da ARK que buscam, avaliam, registram e aprendem.",Mercado:"Estudo de memecoins, ações, custos e liquidez.",Casos:"Moedas reais revisadas depois do resultado.",Decisões:"Cada regra da ARK, com a data em que passou a valer.",Sistema:"Como a ARK funciona por dentro.",Painéis:"Retratos do momento, refeitos sozinhos.",Outros:"Autoria e organização."};
@@ -243,7 +244,7 @@ function nomes(){
 
 // ---------- abrir nota, assuntos, busca ----------
 function abrir(n,passeando){
-  sel=n;if(!passeando){ativo=null;achados=null;marca();mexeu=performance.now()}
+  sel=n;if(!passeando){$("vazio").hidden=true;ativo=null;achados=null;marca();mexeu=performance.now()}
   const el=$("nota");el.hidden=!n;
   if(n){el.children[0].textContent=n===centro?"Centro do cérebro":n.c;el.children[1].textContent=D.visual&&n!==centro?N.filter(x=>x.g===n.g).length+" notas":(n===centro?"Tese da ARK":n.g)+", "+n.viz.length+(n.viz.length===1?" ligação":" ligações");el.children[2].textContent=n.tx;el.children[2].hidden=!n.tx;
     $("viz").replaceChildren(...(passeando||D.visual?[]:n.viz.map(i=>{const b=document.createElement("button");b.type="button";b.textContent=N[i].c;b.onclick=()=>abrir(N[i]);return b})))}
@@ -252,7 +253,16 @@ const marca=()=>document.querySelectorAll("nav button").forEach(b=>b.ariaPressed
 document.querySelector("nav").append(...grupos.map(g=>{const b=document.createElement("button"),i=document.createElement("i");b.type="button";b.dataset.g=g;b.ariaPressed=false;b.style.setProperty("--c",`rgb(${COR[g].map(v=>v*255|0)})`);b.append(i,g+" "+N.filter(n=>n.g===g).length);
   b.onclick=()=>{const liga=ativo!==g;abrir(null);ativo=liga?g:null;marca();pinta()};return b}));
 const simples=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-$("busca").oninput=e=>{const t=simples(e.target.value.trim());abrir(null);achados=t.length>1?new Set(N.filter(n=>simples(n.t+" "+n.tx).includes(t)).map(n=>n.i)):null;pinta()};
+const palavras=t=>simples(t).split(/[^a-z0-9]+/).filter(Boolean),COMUNS=new Set("a o e as os um uma de do da dos das em no na nos nas por para pra com que se ja ao ou eu eh foi ser esta isso qual quais quando como quem onde quanto vale pena gente ate mais muito".split(" "));
+const texto=N.map(n=>" "+palavras(n.t+" "+n.tx).join(" "));
+// pergunta como se fala: palavra rara pesa mais, o fim da palavra não conta (segurar acha segurou) e lição medida vem na frente
+function procurar(t){
+  const nota=N.map(()=>0);
+  new Set(palavras(t).filter(w=>w.length>1&&!COMUNS.has(w)).map(w=>" "+(w.length>4&&!/^\d/.test(w)?w.slice(0,Math.max(4,w.length-2)):w))).forEach(w=>{const tem=N.filter(n=>texto[n.i].includes(w));tem.forEach(n=>nota[n.i]+=Math.log(1+N.length/tem.length)*(n.g==="Lições"?1.5:1))});
+  const teto=Math.max(...nota);
+  return N.filter(n=>nota[n.i]>0&&nota[n.i]>=teto/2).sort((a,b)=>nota[b.i]-nota[a.i]).slice(0,14).map(n=>n.i);
+}
+$("busca").oninput=e=>{const t=e.target.value.trim(),l=t.length>1?procurar(t):[];abrir(null);$("vazio").hidden=t.length<2||!!l.length;if(l.length){achados=new Set(l);abrir(N[l[0]],true)}};
 $("busca").hidden=!!D.visual;
 $("busca").onkeydown=e=>{if(e.key==="Enter"&&achados?.size)abrir(N[[...achados][0]]);if(e.key==="Escape"){e.target.value="";abrir(null)}};
 // parado, o cérebro conta sozinho uma lição por vez

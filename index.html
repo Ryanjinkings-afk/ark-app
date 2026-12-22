@@ -242,12 +242,12 @@ const pregao=t=>String(t??"").replace(/cotação da fonte às \d{4}-(\d\d)-(\d\d
 const comData=(t,a)=>{const d=String(a?.indicadores?.ultimo_candle||"");return d.length===10?t.replace(/^fechamento (?=\d)/,"fechamento de "+d.slice(8,10)+"/"+d.slice(5,7)+": "):t};
 // "sem sinal" já está na etiqueta; SMA sai com o nome que o guia ensina
 const limpo=t=>datas(pregao(t)).replace(/^sem sinal: /,"").replace(/SMA(\d+)/g,"média de $1 dias").replace(/REGRA DURA: /g,"").replace(/da oferta comprada nos \d+ primeiros slots/g,"das moedas compradas nos primeiros segundos").replace(/grupo ligado por financiamento detém (\S+) da oferta \(1 carteiras?\)/g,"uma só carteira tem $1 das moedas").replace(/grupo ligado por financiamento detém (\S+) da oferta/g,"um grupo com dinheiro da mesma origem tem $1 das moedas")
-  .replace(/primeiros (\d+) compradores acumularam (\S+) da oferta/g,"os $1 primeiros compradores ficaram com $2 das moedas").replace(/grupo coordenado com ≥ (\d+)% da oferta/g,"um grupo combinado tem $1% ou mais das moedas").replace(/abaixo da média de 20 dias e abaixo da média de 50 dias/,"abaixo das médias de 20 e 50 dias").replace(/top 10 concentra (\S+) da oferta/g,"as 10 maiores carteiras têm $1 das moedas").replace(/(\d)\.(\d+)%/g,"$1,$2%")
+  .replace(/primeiros (\d+) compradores acumularam (\S+) da oferta/g,"contando recompras, os $1 primeiros a comprar somaram $2 das moedas").replace(/grupo coordenado com ≥ (\d+)% da oferta/g,"um grupo combinado tem $1% ou mais das moedas").replace(/abaixo da média de 20 dias e abaixo da média de 50 dias/,"abaixo das médias de 20 e 50 dias").replace(/top 10 concentra (\S+) da oferta/g,"as 10 maiores carteiras têm $1 das moedas").replace(/(\d)\.(\d+)%/g,"$1,$2%")
   .replace(/(^|; )nível baixo$/,"$1sem sinal forte nas primeiras transações").replace(/ \(nota \d+\/100\), liquidez /,", caixa de ").replace(/(regra|estratégia) [a-z0-9_]+ \(EM_TESTE, papel\)/g,"regra em teste, sem acerto medido")
   .replace(/estratégia [a-z0-9_]+ em EM_TESTE/g,"regra em teste").replace(/estratégia [a-z0-9_]+ rejeitada/g,"regra rejeitada");
 // no EVITAR vem primeiro o que decide: a regra dura já é a 1ª; sem ela, os 30 primeiros compradores (launch_detector: s_acum >= 25)
 function motivos(a,t){
-  const l=t.split("; "),k=a.sinal==="EVITAR"&&!/^um grupo combinado/.test(l[0])?l.findIndex(x=>/primeiros compradores ficaram/.test(x)):-1;
+  const l=t.split("; "),k=a.sinal==="EVITAR"&&!/^um grupo combinado/.test(l[0])?l.findIndex(x=>/primeiros a comprar somaram/.test(x)):-1;
   if(k>0)l.unshift(...l.splice(k,1));
   return l;
 }
@@ -256,7 +256,7 @@ const partes=t=>{const el=h("span","meta");t.split(" · ").forEach((p,i)=>el.app
 const FORMA={COMPRAR:"▲",VENDER:"▼",AGUARDAR:"■",EVITAR:"✕"};
 // bruto sozinho engana (CLAUDE.md §2): sempre bruto, pessimista e n com desfecho
 // com a taxa-base (EVITAR): acerto que não passa da base não separa nada (mesma frase do painel)
-const acertoTxt=(b,p,n,bt,bn)=>"acertou "+pct(b,0)+(n!=null?" de "+n+" medidos":"")+(b===p?"":" · "+pct(p,0)+" se os que não deu para medir contarem como erro")+(typeof bt==="number"?" · sem aviso, "+pct(bt,0)+(bn!=null?" de "+bn:"")+(b<=bt?": ainda não ajuda a escolher":""):"");
+const acertoTxt=(b,p,n,bt,bn)=>"acertou "+pct(b,0)+(n!=null?" de "+n+" medidos":"")+(b===p?"":" · "+pct(p,0)+" se contar como erro as que a ARK não conseguiu medir")+(typeof bt==="number"?" · sem aviso, "+pct(bt,0)+(bn!=null?" de "+bn:"")+(b<=bt?": ainda não ajuda a escolher":""):"");
 // DEC-048: COMPRAR de ação é regra em teste (só papel); card e radar usam o mesmo rótulo
 // conta aberta (E.publico): sem link de compra e sem cotação de ação, que a licença grátis da fonte não deixa mostrar a terceiros
 // ação nunca diz COMPRAR: a regra não bateu a média do mercado no histórico (DEC-054)
@@ -372,15 +372,15 @@ function mediaDe(k,v,grandes){
   return {n:l.length,g:l.length?l.reduce((s,g)=>s+g,0)/l.length:null};
 }
 let simAberta=null;  // card com o painel aberto: a tela é recriada a cada 60 s
-// ACOES-001 (reports/ACOES-001_DEC054.md), regra A, 20 pregões, líquido: [casos, regra, mercado, quem é o mercado]
-const HIST={acoes_eua:["11.258",.00647,.0065,"o S&P 500"],b3:["1.877",.00413,.00537,"a bolsa brasileira em Nova York"]};
+// ACOES-001 (reports/ACOES-001_DEC054.md), regra A, 20 pregões, a conta que decidiu: [casos, excesso médio sobre a média das ações, já com custo]
+const HIST={acoes_eua:["11.258",-.00326],b3:["1.877",-.0041]};
 function cenarios(v,a,chave){
   const meme=chave==="memecoins",el=h("div","res"),mais=meme?extra(a,v):0,custo=meme?.03+impacto(a)+mais:CUSTO_ACAO;
   (meme?[["se dobrar",1],["se subir 20%",.2],["se cair 50%",-.5],["se sumir",-1]]:[["se subir 10%",.1],["se subir 3%",.03],["se cair 5%",-.05],["se cair 15%",-.15]])
     .forEach(([t,g])=>el.append(h("span","tab",null,h("b",null,reais(vira(v,g-custo))),t)));
   const m24=mediaDe("ganho_24h",v),m72=mediaDe("ganho_72h",v),g1=mediaDe("ganho_1h",v,true),g24=mediaDe("ganho_24h",v,true),custa=custo>0?" Nos cenários acima, entrar e sair custa cerca de "+reais(v*Math.min(custo,1))+".":"";
   return [el,h("p","nota",meme&&g1.n?"O que já aconteceu: nas "+g1.n+" moedas de caixa grande que a ARK testou, "+reais(v)+" viraram em média "+reais(vira(v,g1.g))+" vendendo em 1 hora"+(g24.n?" e "+reais(vira(v,g24.g))+" em 24 horas":"")+", já com custo. São poucas moedas, e a conta inclui as que criaram a regra."+custa:meme&&m24.n?"O que já aconteceu: na média das "+m24.n+" entradas de teste da ARK, "+reais(v)+" viraram "+reais(vira(v,m24.g))+" em 24 h"+(m72.n?" e "+reais(vira(v,m72.g))+" em 72 h ("+m72.n+" medidas)":"")+", já com custo."+custa
-    :!HIST[chave]?"A ARK ainda não tem resultado medido para comparar.":"O que já aconteceu, de 2007 a 2026: seguindo a regra da ARK, "+reais(v)+" viraram em média "+reais(vira(v,HIST[chave][1]))+" em 20 dias de bolsa; "+HIST[chave][3]+" deu "+reais(vira(v,HIST[chave][2]))+"."+(chave==="b3"?" Medido em dólar, com ações brasileiras negociadas em Nova York.":" A conta não inclui a variação do dólar."))];
+    :!HIST[chave]?"A ARK ainda não tem resultado medido para comparar.":"O que já aconteceu, de 2007 a 2026: com "+reais(v)+", seguir a regra da ARK deu em média "+reais(-v*HIST[chave][1])+" a menos do que a média das ações, em 20 dias de bolsa, já com custo ("+pct(HIST[chave][1],2)+"). Ela não ajudou a escolher."+(chave==="b3"?" Medido em dólar, com ações brasileiras negociadas em Nova York.":" A conta não inclui a variação do dólar."))];
 }
 // campo de valor com os cenários embaixo; usado no card e no guia
 function campoValor(id,monta){
@@ -609,8 +609,9 @@ function alertas(l,st,tot,chave){
   const meme=chave==="memecoins",sec=h("section",null,null,h("h2",null,meme?"Alertas das últimas 24 h":"Notícias"));
   if(!l.length)return sec.append(h("p","sec",!viva(st)?(meme?"Alertas":"Notícias")+" indisponíveis: a fonte não entregou dados.":meme?"Nenhum alerta nas últimas 24 h.":"Nenhuma notícia.")),sec;
   const ul=h("ul","alertas");
+  if(!meme)l=l.reduce((v,a)=>{const [s,t]=a.texto.split(/: (.*)/s),x=t&&v.find(x=>x.t===t);x?x.texto=x.texto.replace(": ",", "+s+": "):v.push({...a,t});return v},[]);  // a mesma manchete em duas ações sai uma vez
   l.forEach(a=>ul.append(h("li",null,datas(a.texto),Object.assign(h("time",null,hora(a.ts_utc)),{dateTime:a.ts_utc}))));
-  const n=tot==null?l.length:tot;
+  const n=!meme||tot==null?l.length:tot;
   if(n>l.length)sec.append(h("p","nota","Mostrando "+l.length+" de "+n+"."));
   sec.append(ul);return sec;
 }
@@ -664,8 +665,9 @@ function ramo(chave,r){
       :h("div","vazio",null,h("b",null,st),h("span",null,"Nenhum número é mostrado até a fonte entregar dados reais.")));
   }else{
     const tn=tot.ativos==null?r.ativos.length:tot.ativos;
-    if(tn>r.ativos.length)el.append(h("p","nota","Mostrando "+r.ativos.length+" de "+tn+" ativos."));
+    if(tn>r.ativos.length)el.append(h("p","nota","As "+r.ativos.length+" primeiras de "+tn+"."+(r.leituras?.length?" As outras estão no fim da lista.":"")));
     const ul=h("ul","ativos");r.ativos.forEach(a=>ul.append(ativo(a,chave)));el.append(ul);
+    if(r.leituras?.length)el.append(h("details",null,null,h("summary",null,"Ver as outras "+r.leituras.length),h("ul","alertas",null,...r.leituras.map(a=>h("li",null,null,h("b",null,a.simbolo||a.mint.slice(0,6)),": "+(a.sinal?rotulo(a,chave)+", ":"")+limpo(a.motivo))))));
   }
   if(E.publico&&chave!=="memecoins")return;  // conta aberta: posições e notícias de ações não vêm
   el.append(h("div","duas",null,papel(r.papel,tot.posicoes),...(chave==="b3"||E.publico?[]:[alertas(r.alertas,st,tot.alertas,chave)])));
