@@ -57,7 +57,7 @@ nav button[aria-pressed=true]{color:var(--cromo);background:rgba(232,0,0,.22)}na
 const D=window.CEREBRO||{notas:[],links:[]},$=i=>document.getElementById(i),calmo=matchMedia("(prefers-reduced-motion:reduce)").matches;
 // vermelho, preto, cromo e ouro: nada fora dessa paleta
 const COR={Lições:[1,.42,.12],Tese:[1,1,1],Perguntas:[1,.86,.8],Padrões:[1,.12,.1],Módulos:[1,.76,.28],Mercado:[.72,.76,.84],Casos:[1,.42,.45],Decisões:[.86,.05,.07],Sistema:[.6,.64,.7],Painéis:[.85,.3,.25],Outros:[.5,.52,.56]};
-const N=D.notas.map((n,i)=>({i,t:n[0],c:n[0].replace(/^\d{4}-\d\d-\d\d (?=.)/,""),g:COR[n[1]]?n[1]:"Outros",tx:n[2]||"",viz:[]}));
+const N=D.notas.map((n,i)=>({i,t:n[0],c:n[0].replace(/^\d{4}-\d\d-\d\d (?=.)/,""),g:COR[n[1]]?n[1]:"Outros",tx:n[2]||"",q:n[3]||"",viz:[]}));
 D.links.forEach(([a,b])=>{N[a].viz.push(b);N[b].viz.push(a)});
 const centro=D.visual?N[D.centro]:N.find(n=>n.t==="00 Cérebro");
 // na plataforma as notas vêm sem título: cada estrela conta só de que assunto ela é
@@ -254,11 +254,11 @@ document.querySelector("nav").append(...grupos.map(g=>{const b=document.createEl
   b.onclick=()=>{const liga=ativo!==g;abrir(null);ativo=liga?g:null;marca();pinta()};return b}));
 const simples=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const palavras=t=>simples(t).split(/[^a-z0-9]+/).filter(Boolean),COMUNS=new Set("a o e as os um uma de do da dos das em no na nos nas por para pra com que se ja ao ou eu eh foi ser esta isso qual quais quando como quem onde quanto vale pena gente ate mais muito".split(" "));
-const texto=N.map(n=>" "+palavras(n.t+" "+n.tx).join(" "));
+const texto=N.map(n=>" "+palavras(n.t+" "+n.tx+" "+n.q).join(" ")),falada=N.map(n=>" "+palavras(n.q).join(" "));
 // pergunta como se fala: palavra rara pesa mais, o fim da palavra não conta (segurar acha segurou) e lição medida vem na frente
 function procurar(t){
   const nota=N.map(()=>0);
-  new Set(palavras(t).filter(w=>w.length>1&&!COMUNS.has(w)).map(w=>" "+(w.length>4&&!/^\d/.test(w)?w.slice(0,Math.max(4,w.length-2)):w))).forEach(w=>{const tem=N.filter(n=>texto[n.i].includes(w));tem.forEach(n=>nota[n.i]+=Math.log(1+N.length/tem.length)*(n.g==="Lições"?1.5:1))});
+  new Set(palavras(t).filter(w=>w.length>1&&!COMUNS.has(w)).map(w=>" "+(w.length>4&&!/^\d/.test(w)?w.slice(0,Math.max(4,w.length-2)):w))).forEach(w=>{const tem=N.filter(n=>texto[n.i].includes(w));tem.forEach(n=>nota[n.i]+=Math.log(1+N.length/tem.length)*(falada[n.i].includes(w)?2:n.g==="Lições"?1.5:1))});
   const teto=Math.max(...nota);
   return N.filter(n=>nota[n.i]>0&&nota[n.i]>=teto/2).sort((a,b)=>nota[b.i]-nota[a.i]).slice(0,14).map(n=>n.i);
 }

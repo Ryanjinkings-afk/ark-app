@@ -8,7 +8,11 @@ if(!h||h==="localhost"||h==="127.0.0.1"||h==="[::1]")return;
 const API="https://ktspzitkgozcuchciqkw.supabase.co",KEY="sb_publishable_wV3laK9ux3zYY_14AYxP0A_oTQhi6vB",CH="ark_sessao";
 const cab=t=>Object.assign({apikey:KEY,"Content-Type":"application/json"},t?{Authorization:"Bearer "+t}:{});
 const sessao=()=>{try{return JSON.parse(localStorage.getItem(CH))}catch(e){return null}};
-const guardar=s=>s?localStorage.setItem(CH,JSON.stringify(s)):localStorage.removeItem(CH);
+// sessão que acaba leva junto a carteira da memória: quem entrar depois no mesmo aparelho não vê a de antes
+const guardar=s=>{if(s)return localStorage.setItem(CH,JSON.stringify(s));localStorage.removeItem(CH);localStorage.removeItem("ark.precos");if(typeof esquecerCarteira==="function")esquecerCarteira()};
+// saiu ou entrou com outra conta em outra aba: esta recarrega, senão mostraria a carteira de um e gravaria na do outro
+const dono=v=>{try{return JSON.parse(v).u}catch(e){}};
+addEventListener("storage",e=>{if(e.key===null||e.key===CH&&(!e.newValue||dono(e.oldValue)!==dono(e.newValue)))location.reload()});
 
 // volta do e-mail de "esqueci a senha": o Supabase devolve o token no hash; sai da barra antes de o app usar o hash como aba
 const volta=new URLSearchParams(location.hash.slice(1));
@@ -88,7 +92,7 @@ form.onsubmit=async ev=>{
     try{
       const r=await fetch(API+"/auth/v1/signup?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:cab(),body:JSON.stringify({email:email.value.trim(),password:senha.value})});
       const j=await r.json().catch(()=>({}));
-      if(r.ok&&j.access_token){guardar({t:j.access_token,r:j.refresh_token});senha.value="";try{localStorage.removeItem("ark.guia")}catch(e){}  // conta nova vê o guia mesmo em aparelho já usado
+      if(r.ok&&j.access_token){guardar({t:j.access_token,r:j.refresh_token,u:j.user?.id});senha.value="";try{localStorage.removeItem("ark.guia")}catch(e){}  // conta nova vê o guia mesmo em aparelho já usado
         mostrar("Carregando…",false);carregar()}
       else if(r.ok){senha.value="";modo(false);msg.textContent="Conta criada. Confirme pelo link que enviamos ao seu e-mail e depois entre."}
       else msg.textContent=r.status===429?"Muitas tentativas. Espere um minuto.":j.error_code==="signup_disabled"?"O cadastro está fechado no momento."
@@ -98,20 +102,30 @@ form.onsubmit=async ev=>{
   }
   try{
     const r=await fetch(API+"/auth/v1/token?grant_type=password",{method:"POST",headers:cab(),body:JSON.stringify({email:email.value.trim(),password:senha.value})});
-    if(r.ok){const j=await r.json();guardar({t:j.access_token,r:j.refresh_token});senha.value="";mostrar("Carregando…",false);carregar()}
+    if(r.ok){const j=await r.json();guardar({t:j.access_token,r:j.refresh_token,u:j.user?.id});senha.value="";mostrar("Carregando…",false);carregar()}
     else msg.textContent="E-mail ou senha incorretos.";  // não ecoa a resposta
   }catch(e){msg.textContent="Sem conexão. Tente de novo."}
   entrar.disabled=false;
 };
 
-async function renovar(s){
-  if(!s.r)return false;
+let renovando=null;  // o refresh token vale uma vez: a tela e a carteira esperam a mesma renovação
+const renovar=s=>renovando||(renovando=trocarToken(s).finally(()=>{renovando=null}));
+async function trocarToken(s){
+  if(!s||!s.r)return false;
   try{
     const r=await fetch(API+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:cab(),body:JSON.stringify({refresh_token:s.r})});
+    if(sessao()?.r!==s.r)return !!sessao()&&sessao().u===s.u;  // saiu, trocou de conta ou outra aba já renovou: a resposta atrasada não manda
     if(!r.ok)return false;
-    const j=await r.json();guardar({t:j.access_token,r:j.refresh_token});return true;
+    const j=await r.json();guardar({t:j.access_token,r:j.refresh_token,u:j.user?.id});return true;
   }catch(e){return false}
 }
+
+// a carteira chama o banco por aqui e nunca vê o token; quem decide o que cada conta lê e grava é a RLS
+window.ARK_NUVEM={async chamar(caminho,op={}){
+  const vai=()=>fetch(API+"/rest/v1/"+caminho,{...op,headers:{...cab(sessao()?.t),...op.headers}});
+  const r=await vai();
+  return r.status===401&&await renovar(sessao())?vai():r;
+}};
 
 const nota=el("div",topo?"align-self:center;padding:0 16px;font-size:12px;color:#9aa0a9":"position:fixed;left:16px;bottom:16px;z-index:9998;font-size:12px;color:#9aa0a9");
 nota.hidden=true;(topo||document.body).insertBefore(nota,topo?sair:null);
