@@ -234,7 +234,7 @@ dialog iframe{display:block;width:100%;height:240px;border:0;background:var(--gr
 </main>
 <dialog id="guia" aria-labelledby="g-t"></dialog>
 <dialog id="janela" aria-labelledby="j-t"></dialog>
-<script src="nuvem.js?v=1dff980f"></script>
+<script src="nuvem.js?v=a53b1b4e"></script>
 <script src="estado.js?app=1"></script>
 <script src="carteira.js?v=ae02fb33"></script>
 <script src="defesa.js?v=3e89adb7"></script>
@@ -452,7 +452,7 @@ function janela(titulo,...corpo){
 function moldura(a,chave){
   const u=!/^[A-Z0-9.]{1,10}$/.test(a.simbolo||"")?null:"https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/?locale=br#"+encodeURIComponent(JSON.stringify({symbol:(chave==="b3"?"BMFBOVESPA":BOLSA[a.simbolo]||"NASDAQ")+":"+a.simbolo,width:"100%",height:"100%",locale:"br",dateRange:"1M",colorTheme:"dark",isTransparent:true}));
   if(!u)return null;
-  const f=h("iframe");f.setAttribute("sandbox","allow-scripts allow-same-origin allow-popups");f.referrerPolicy="origin";f.title="Gráfico de "+a.simbolo;f.src=u;return f;
+  const f=h("iframe");f.setAttribute("sandbox","allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");f.referrerPolicy="origin";f.title="Gráfico de "+a.simbolo;f.src=u;return f;
 }
 function verGrafico(a,chave,cls){
   if(!(chave==="memecoins"?link("",a.mint):/^[A-Z0-9.]{1,10}$/.test(a.simbolo||"")))return null;
@@ -524,6 +524,7 @@ async function conferir(texto){
     if(!p)return janela("Moeda não encontrada",h("p",null,"Não há negociação desse endereço na Solana. Confira se copiou inteiro."));
     if(window.LOGIN)try{localStorage.setItem(GUARDA,JSON.stringify([mint,Date.now()]))}catch(e){}  // quem cria a conta agora volta para esta moeda
     const graf=h("div",null,null,h("p","nota","Carregando o preço")),m=R,{itens,fim}=parecer(ps,[...(m?.ativos||[]),...(m?.leituras||[])].find(x=>x.mint===mint),m?.papel?.posicoes.find(x=>x.mint===mint));
+    window.contar?.("conferiu");
     janela(comFim(p.baseToken.symbol,mint),h("p","fim",fim),h("ul",null,null,...itens.map(([ok,t,s])=>h("li","um "+(ok==null?"sec":ok?"pos":"neg"),(ok==null?"■ ":ok?"✓ ":"✕ ")+t,h("small","sec",s)))),
       graf,h("p","nota","Caixa e negociações: DEX Screener. Preço: GeckoTerminal."),h("div","acoes",null,compartilhar(p.baseToken.symbol,mint,itens,fim),...(window.LOGIN?[botao("Criar conta grátis","sim",()=>{$("janela").close();nuvem().criar()})]:[botaoSeguir(mint,p.baseToken.symbol),...(nuvem()?[botao("Já comprei: anotar","",()=>{pedido++;anotar({mint,ativo:p.baseToken.symbol})})]:[])])));
     fetch("https://api.geckoterminal.com/api/v2/networks/solana/pools/"+encodeURIComponent(p.pairAddress)+"/ohlcv/minute?aggregate=5&limit=300&currency=usd",{referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)})

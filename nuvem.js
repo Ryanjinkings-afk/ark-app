@@ -10,6 +10,15 @@ const cab=t=>Object.assign({apikey:KEY,"Content-Type":"application/json"},t?{Aut
 const sessao=()=>{try{return JSON.parse(localStorage.getItem(CH))}catch(e){return null}};
 // sessão que acaba leva junto a carteira da memória: quem entrar depois no mesmo aparelho não vê a de antes
 const guardar=s=>{if(s)return localStorage.setItem(CH,JSON.stringify(s));localStorage.removeItem(CH);localStorage.removeItem("ark.precos");if(typeof esquecerCarteira==="function")esquecerCarteira()};
+// divulgação (DEC-066): soma "abriu" e "conferiu" uma vez por visita, com o canal do link (?de=grupo1). Não vai conta, aparelho nem moeda
+const canal=new URLSearchParams(location.search).get("de")||(/^#moeda=/.test(location.hash)?"link":"direto");
+window.contar=ev=>{try{
+  const c=sessionStorage.getItem("ark.canal")||canal,k="ark.conta."+ev;sessionStorage.setItem("ark.canal",c);  // vale o canal da chegada, mesmo depois de recarregar
+  if(c==="teste"||sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
+  fetch(API+"/rest/v1/rpc/contar",{method:"POST",headers:cab(),keepalive:true,body:JSON.stringify({p_evento:ev,p_origem:c})}).catch(()=>{});
+}catch(e){}};
+// a volta do e-mail de cadastro ou de senha não é visita nova
+if(document.getElementById("janela")&&!/access_token|error_description/.test(location.hash))window.contar("abriu");
 // saiu ou entrou com outra conta em outra aba: esta recarrega, senão mostraria a carteira de um e gravaria na do outro
 const dono=v=>{try{return JSON.parse(v).u}catch(e){}};
 addEventListener("storage",e=>{if(e.key===null||e.key===CH&&(!e.newValue||dono(e.oldValue)!==dono(e.newValue)))location.reload()});
