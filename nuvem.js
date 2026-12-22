@@ -60,7 +60,7 @@ form.append(email,senha,entrar,trocar,uso,esqueci);modo(false);caixa.append(form
 const provar=el("form","display:flex;gap:8px;width:min(320px,100%);flex-wrap:wrap"),rot=el("label","flex:1 0 100%;font-size:14px","Recebeu uma moeda de alguém? Confira sem conta"),moeda=el("input",email.style.cssText+";flex:1;min-width:0"),ir=el("button",trocar.style.cssText+";padding:0 16px","Conferir");
 moeda.id="moeda-aberta";rot.htmlFor=moeda.id;moeda.placeholder="endereço ou link";moeda.autocomplete="off";moeda.spellcheck=false;ir.type="submit";
 provar.onsubmit=e=>{e.preventDefault();conferir(moeda.value)};provar.append(rot,moeda,ir);
-if(document.getElementById("janela")&&!recuperar)tela.append(provar);
+if(document.getElementById("janela")&&!recuperar)caixa.before(provar);  // é o que a primeira visita quer fazer
 if(recuperar){email.remove();email.required=false;esqueci.remove();trocar.remove();uso.remove();senha.placeholder="nova senha";senha.autocomplete="new-password";senha.minLength=8;senha.setAttribute("aria-label","Nova senha");entrar.textContent="Salvar senha"}
 
 esqueci.onclick=async()=>{
@@ -76,7 +76,7 @@ esqueci.onclick=async()=>{
 // Sair e o aviso de dado velho moram no cabeçalho da página (.saude no app, .barra no painel); fixo no canto só se não houver cabeçalho
 const topo=document.querySelector("header .saude,header.barra");  // no painel, .saude também é a lista de saúde
 const sair=el("button","font:inherit;font-size:inherit;color:#9aa0a9;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:none","Sair");
-sair.onclick=()=>{guardar(null);localStorage.removeItem("ark.segue");location.reload()};  // só aqui: sessão vencida não apaga a lista do dono
+sair.onclick=()=>{guardar(null);localStorage.removeItem("ark.segue");localStorage.removeItem("ark.moeda");location.reload()};  // só aqui: sessão vencida não apaga a lista do dono
 if(topo&&topo.classList.contains("barra"))sair.style.cssText+=";font-size:12px;padding:0 16px;border-left:1px solid #2c3036;text-decoration:none";
 else if(!topo)sair.style.cssText+=";position:fixed;right:16px;bottom:16px;z-index:9998;font-size:12px";
 document.body.append(tela);(topo||document.body).append(sair);

@@ -295,7 +295,8 @@ function mudanca(x){  // [cor, texto]
   if(Math.abs(k)>=.05)l.push("caixa "+(k<0?"caiu":"subiu")+" de "+usd(a.caixa)+" para "+usd(b.caixa));
   if(a.caixa>0&&b.caixa==null)l.push("a fonte não informa mais o caixa");
   if(Math.abs(p)>=.01)l.push("preço "+(p<0?"caiu ":"subiu ")+pct(Math.abs(p),0));
-  return [k<=-.05||p<=-.01||a.caixa>0&&b.caixa==null?"neg":l.length?"pos":"sec","desde "+hora(new Date(a.ts).toISOString())+": "+(l.join("; ")||"quase nada mudou")];
+  const pouco=b.caixa!=null&&b.caixa<CAIXA;  // sem mudança não quer dizer que está bem
+  return [pouco||k<=-.05||p<=-.01||a.caixa>0&&b.caixa==null?"neg":l.length?"pos":"sec","desde "+hora(new Date(a.ts).toISOString())+": "+(l.join("; ")||"quase nada mudou")+(pouco?". "+usd(b.caixa)+" no caixa, abaixo do que a ARK pede":"")];
 }
 // soma todos os mercados, como a conferência: olhar só o maior daria "caixa caiu" quando o dinheiro muda de um para outro
 function lerTodos(m,r){
