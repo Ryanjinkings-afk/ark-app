@@ -76,7 +76,18 @@ esqueci.onclick=async()=>{
 // Sair e o aviso de dado velho moram no cabeçalho da página (.saude no app, .barra no painel); fixo no canto só se não houver cabeçalho
 const topo=document.querySelector("header .saude,header.barra");  // no painel, .saude também é a lista de saúde
 const sair=el("button","font:inherit;font-size:inherit;color:#9aa0a9;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:none","Sair");
-sair.onclick=()=>{guardar(null);localStorage.removeItem("ark.segue");localStorage.removeItem("ark.moeda");location.reload()};  // só aqui: sessão vencida não apaga a lista do dono
+sair.onclick=async()=>{
+  const s=sessao();sair.disabled=true;
+  guardar(null);localStorage.removeItem("ark.segue");localStorage.removeItem("ark.moeda");  // só aqui: sessão vencida não apaga a lista do dono
+  // encerra a sessão também no servidor (só a deste aparelho); sem rede, sai do mesmo jeito
+  if(s?.t)try{
+    const signal=AbortSignal.timeout(3000),fim=t=>fetch(API+"/auth/v1/logout?scope=local",{method:"POST",headers:cab(t),signal}),r=await fim(s.t);
+    if(r.status===401||r.status===403){  // token vencido não encerra nada: troca por um novo, sem guardar, só para sair
+      const n=await fetch(API+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:cab(),body:JSON.stringify({refresh_token:s.r}),signal});
+      if(n.ok)await fim((await n.json()).access_token);
+    }
+  }catch(e){}
+  location.reload()};
 if(topo&&topo.classList.contains("barra"))sair.style.cssText+=";font-size:12px;padding:0 16px;border-left:1px solid #2c3036;text-decoration:none";
 else if(!topo)sair.style.cssText+=";position:fixed;right:16px;bottom:16px;z-index:9998;font-size:12px";
 document.body.append(tela);(topo||document.body).append(sair);
@@ -119,9 +130,10 @@ async function trocarToken(s){
   if(!s||!s.r)return false;
   try{
     const r=await fetch(API+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:cab(),body:JSON.stringify({refresh_token:s.r})});
+    const j=await r.json().catch(()=>({}));  // antes da conferência: entre ela e o guardar não pode haver espera
     if(sessao()?.r!==s.r)return !!sessao()&&sessao().u===s.u;  // saiu, trocou de conta ou outra aba já renovou: a resposta atrasada não manda
-    if(!r.ok)return false;
-    const j=await r.json();guardar({t:j.access_token,r:j.refresh_token,u:j.user?.id});return true;
+    if(!r.ok||!j.access_token)return false;
+    guardar({t:j.access_token,r:j.refresh_token,u:j.user?.id});return true;
   }catch(e){return false}
 }
 

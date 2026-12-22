@@ -234,7 +234,7 @@ dialog iframe{display:block;width:100%;height:240px;border:0;background:var(--gr
 </main>
 <dialog id="guia" aria-labelledby="g-t"></dialog>
 <dialog id="janela" aria-labelledby="j-t"></dialog>
-<script src="nuvem.js?v=6044731e"></script>
+<script src="nuvem.js?v=1dff980f"></script>
 <script src="estado.js?app=1"></script>
 <script src="carteira.js?v=ae02fb33"></script>
 <script src="defesa.js?v=3e89adb7"></script>
@@ -324,8 +324,8 @@ function ancora(txt,url){const a=h("a","btn",txt);a.href=url;a.target="_blank";a
 // Simulações do usuário: só neste aparelho (localStorage), nunca vão ao servidor. Memecoin usa o ganho que a ARK mede
 // da entrada da ARK para o mesmo mint e hora (já com custo); ação entra no 1º fechamento registrado depois do clique e desconta 0,2%.
 const SIM="ark.simulacoes",CUSTO_ACAO=0.002;
-// o dado não pode ser do futuro: num aparelho com o relógio atrasado, vale a hora em que o estado foi gerado
-function agoraMs(){const d=typeof LOCAL!=="undefined"&&LOCAL?+(E&&E.desvio_s)||0:0;return Math.max(Date.now()+d*1000,Date.parse(E&&E.gerado_utc)||0)}
+// o dado não pode ser do futuro: num aparelho com o relógio atrasado, vale a hora em que o estado foi gerado mais o tempo que ele está na tela
+function agoraMs(){const d=typeof LOCAL!=="undefined"&&LOCAL?+(E&&E.desvio_s)||0:0,g=Date.parse(E&&E.gerado_utc)||0,p=performance.now();if(agoraMs.g!==g){agoraMs.g=g;agoraMs.p=p}return Math.max(Date.now()+d*1000,g+p-agoraMs.p)}
 let simRuim=false;  // JSON corrompido: não sobrescrever o que o usuário tinha
 const lerSims=()=>{try{const l=JSON.parse(localStorage.getItem(SIM)||"[]");simRuim=!Array.isArray(l);return simRuim?[]:l.filter(s=>s&&typeof s==="object")}catch(e){simRuim=true;return []}};
 const gravarSims=l=>{if(simRuim)return false;try{localStorage.setItem(SIM,JSON.stringify(l));return true}catch(e){return false}};
@@ -460,15 +460,16 @@ function verGrafico(a,chave,cls){
   b.onclick=()=>chave==="memecoins"?conferir(a.mint):janela(EMPRESA[a.simbolo]||a.simbolo,h("p","nota","Último mês, do TradingView."+(chave==="b3"?" Cotação com atraso.":"")),moldura(a,chave));
   return b;
 }
-// velas do GeckoTerminal ([hora, abre, máx, mín, fecha, volume], mais nova primeiro) viram uma linha só
+// velas do GeckoTerminal ([hora, abre, máx, mín, fecha, volume], mais nova primeiro) viram uma linha só;
+// a altura vale no mínimo 20% do preço: variação de 2% não parece queda de 99%
 function linha(velas){
   const l=(Array.isArray(velas)?velas:[]).filter(v=>v&&v[4]>0).reverse();
   if(l.length<2)return h("p","nota","Sem negociação recente para desenhar o gráfico.");
-  const y=l.map(v=>+v[4]),lo=Math.min(...y),am=Math.max(...y)-lo||1,g=y.at(-1)/y[0]-1,ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"polyline");
+  const y=l.map(v=>+v[4]),lo=Math.min(...y),hi=Math.max(...y),am=Math.max(hi-lo,hi*.2),g=y.at(-1)/y[0]-1,ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"polyline");
   const t0=+l[0][0],dt=l.at(-1)[0]-t0||1;
   s.setAttribute("viewBox","0 0 300 110");s.setAttribute("preserveAspectRatio","none");s.setAttribute("aria-hidden","true");s.setAttribute("class",g<0?"neg":"pos");
-  p.setAttribute("points",l.map((v,i)=>((v[0]-t0)/dt*300).toFixed(1)+","+(105-(y[i]-lo)/am*100).toFixed(1)).join(" "));s.append(p);
-  return h("div","linha",null,h("p",null,"US$ "+preco(y.at(-1))+" ",sinalPct(g),h("span","sec"," desde "+hora(new Date(t0*1000).toISOString()))),s);
+  p.setAttribute("points",l.map((v,i)=>((v[0]-t0)/dt*300).toFixed(1)+","+(55-(y[i]-(lo+hi)/2)/am*100).toFixed(1)).join(" "));s.append(p);
+  return h("div","linha",null,h("p",null,"US$ "+preco(y.at(-1))+" ",sinalPct(g),h("span","sec"," desde "+hora(new Date(t0*1000).toISOString()))),s,h("p","nota","No gráfico: de US$ "+preco(lo)+" a US$ "+preco(hi)));
 }
 // "Confira uma moeda": o que dá para ver na hora, contra o que a ARK exige (entradas.LIQ_MIN e MIN_TX)
 const CAIXA=30000,NEGOCIOS=100;
@@ -795,14 +796,16 @@ const calmo=matchMedia("(prefers-reduced-motion:reduce)").matches,SUAVE="cubic-b
 const anima=(el,de,ms=260,o={})=>{if(el&&!calmo)el.animate([de,{}],{duration:ms,easing:SUAVE,fill:"backwards",...o})};
 const crescer=(ms=0)=>document.querySelectorAll(".agua i").forEach((b,i)=>anima(b,{transform:"scaleY(0)"},620,{delay:ms+i*34}));
 const entrar=(de,ms=0)=>{[...$("ramo").querySelectorAll(":scope>:not(.ativos):not(.agua),.ativo")].slice(0,14).forEach((e,i)=>anima(e,de,360,{delay:ms+i*26}));crescer(ms)};
-function trocarAba(k){
+// o toque numa aba entra no histórico (o Voltar do navegador volta à aba anterior); a seta do teclado, não
+function trocarAba(k,tecla){
   const caixa=()=>$("abas").querySelector("[aria-selected=true]")?.getBoundingClientRect(),a=caixa(),antes=ORDEM_ABAS.indexOf(ativa),dir=ORDEM_ABAS.indexOf(k)<antes?-1:1,mudou_=k!==ativa;
-  ativa=k;history.replaceState(null,"","#"+k);tudo();$("t-"+k).focus();
+  ativa=k;history[mudou_&&!tecla?"pushState":"replaceState"](null,"","#"+k);tudo();$("t-"+k).focus();
   if(!mudou_)return;
   const b=caixa();
   if(a&&b)anima($("t-"+k),{transform:`translate(${a.left-b.left}px,${a.bottom-b.bottom}px) scaleX(${a.width/b.width})`},320,{pseudoElement:"::after"});
   entrar({opacity:0,transform:`translateX(${dir*28}px)`});
 }
+function voltarAba(){const k=location.hash.slice(1)||ORDEM_ABAS[0];if(k!==ativa&&ORDEM_ABAS.includes(k)){if($("janela").open)$("janela").close();ativa=k;tudo()}}
 // Abertura: uma vez por visita. Monta a arca, espera os dados e abre a tela pela linha d'água.
 let abrindo=false,abriu=false;try{abriu=!!sessionStorage.getItem("ark.abriu")}catch(e){}
 function abertura(){
@@ -871,7 +874,7 @@ function tudo(){
       :h("button",null,"Simulações",h("small",null,ab_?ab_+(ab_>1?" abertas":" aberta"):"suas simulações"));
     b.id="t-"+k;b.setAttribute("role","tab");b.setAttribute("aria-selected",k===ativa);b.tabIndex=k===ativa?0:-1;
     b.onclick=()=>trocarAba(k);
-    b.onkeydown=e=>{const i=chaves.indexOf(k),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){trocarAba(chaves[(i+d+chaves.length)%chaves.length])}};
+    b.onkeydown=e=>{const i=chaves.indexOf(k),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){trocarAba(chaves[(i+d+chaves.length)%chaves.length],true)}};
     ab.append(b);
   });
   if(ativa==="carteira"){carteira();$("radar").replaceChildren()}else if(ativa==="simulacoes"){sims();$("radar").replaceChildren()}else if(ativa==="defesa"){defesa();$("radar").replaceChildren()}else{ramo(ativa,E.ramos[ativa]);radar()}
@@ -916,7 +919,8 @@ function moedaGuardada(){  // conferida antes de entrar, há menos de um dia: ab
 }
 function lerLink(){const m=/^#moeda=(.*)/.exec(location.hash);if(m){doLink=m[1];abrirLink()}}
 function abrirLink(){if(doLink==null&&!window.LOGIN&&E&&E.ramos)doLink=moedaGuardada();if(doLink==null||!(window.LOGIN||E&&E.ramos))return;const m=doLink;doLink=null;history.replaceState(null,"",location.pathname+location.search);conferir(m)}  // sai da barra só quando abre: recarregar antes não perde o link, depois não repete
-addEventListener("hashchange",lerLink);lerLink();
+// link de moeda limpa o endereço ao abrir: não é troca de aba, senão a janela recém-aberta fecharia
+addEventListener("hashchange",()=>/^#moeda=/.test(location.hash)?lerLink():voltarAba());lerLink();
 // recarga automática: não recria a tela enquanto a pessoa mexe no painel da simulação
 // (menos quando há na tela uma compra vencida: o link não pode passar do prazo)
 function atualizar(){if(document.activeElement?.closest(".painel")&&![...document.querySelectorAll("[data-vence]")].some(e=>!(agoraMs()<=+e.dataset.vence)))saude();else tudo();abertura();abrirLink();primeiraVez()}

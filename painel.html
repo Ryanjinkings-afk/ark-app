@@ -167,8 +167,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:12px "Saira",sans-serif;fill:var(--cromo);paint-order:stroke;stroke:var(--obs);stroke-width:4px}
 .ec{width:100%;height:360px}.ec.alta{height:440px}
-.fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--linha);border:1px solid var(--linha);margin-bottom:var(--e2)}
-.fatos div{background:var(--obs);padding:var(--e4)}
+.fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;overflow:hidden;border:1px solid var(--linha);margin-bottom:var(--e2)}
+.fatos div{box-shadow:0 0 0 1px var(--linha);padding:var(--e4)}
 .fatos b{display:block;font-weight:700;font-variation-settings:"wdth" 118;font-size:var(--f5);line-height:1.25}
 .fatos span{font-size:var(--f1);color:var(--aco)}
 .fatos b.txt{font-size:var(--f3);line-height:1.4;font-variation-settings:"wdth" 100}.fatos div:has(b.txt){grid-column:1/-1}
@@ -389,7 +389,7 @@ code{font-family:var(--mono);font-size:var(--f1);background:var(--graf);padding:
 </main>
 </div>
 
-<script src="nuvem.js?v=6044731e"></script>
+<script src="nuvem.js?v=1dff980f"></script>
 <script src="estado.js"></script>
 <script>
 {
@@ -400,10 +400,10 @@ const num=n=>n==null?"—":Number(n).toLocaleString("pt-BR");
 const MINT=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const dex=m=>MINT.test(m)?`https://dexscreener.com/solana/${m}`:"#";
 const copiar=e=>`<button class="btn cp" data-c="${esc(e)}">Copiar endereço</button>`;
-// o dado não pode ser do futuro: num aparelho com o relógio atrasado, vale a hora em que o estado foi gerado
+// o dado não pode ser do futuro: num aparelho com o relógio atrasado, vale a hora em que o estado foi gerado mais o tempo que ele está na tela
 // no PC do Ryan o fuso e a hora universal do Windows estão errados; fora dele vale a hora do aparelho
 const LOCAL=["localhost","127.0.0.1","[::1]"].includes(location.hostname),FUSO=LOCAL?{timeZone:"America/Rio_Branco"}:{};
-const agoraMs=()=>Math.max(Date.now()+(LOCAL?+(E&&E.desvio_s)||0:0)*1000,Date.parse(E&&E.gerado_utc)||0);
+function agoraMs(){const g=Date.parse(E&&E.gerado_utc)||0,p=performance.now();if(agoraMs.g!==g){agoraMs.g=g;agoraMs.p=p}return Math.max(Date.now()+(LOCAL?+(E&&E.desvio_s)||0:0)*1000,g+p-agoraMs.p)}
 const ha=iso=>{if(!iso)return"—";const t=Date.parse(iso);if(isNaN(t))return"—";const s=(agoraMs()-t)/1000;
   if(s<60)return"agora";if(s<3600)return`há ${Math.round(s/60)} min`;if(s<86400)return`há ${Math.round(s/3600)} h`;return new Date(t).toLocaleDateString("pt-BR",FUSO)};
 const pctTxt=v=>v==null?"—":(100*v).toLocaleString("pt-BR",{maximumFractionDigits:0})+"%";
@@ -413,7 +413,9 @@ const hora=iso=>{if(!iso)return"—";const l=/^\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d)(:
 const VEREDITO={critico:"Crítico",alto:"Alto",medio:"Médio",baixo:"Sem sinal"};
 const veredito=t=>t.situacao==="AVALIADO"?(VEREDITO[t.nivel]||t.nivel):t.situacao==="PENDENTE"?"Na fila":t.situacao==="ERRO"?"Falhou":"Não lido";
 const classe=t=>t.situacao==="AVALIADO"?(t.nivel||"baixo"):t.situacao==="ERRO"?"erro":"pulado";
-const motivo=t=>{const r=t.resumo||"";if(t.situacao==="AVALIADO")return r?r.split("; ")[0]:"Nenhum sinal relevante";
+// "oferta" e "slot" são nomes internos: na tela, moedas e segundos
+const claro=m=>m.replace(/ comprada nos \d+ primeiros slots/," comprada nos primeiros segundos").replace(/da oferta/g,"das moedas").replace("das moedas comprada ","das moedas compradas ");
+const motivo=t=>{const r=t.resumo||"";if(t.situacao==="AVALIADO")return r?claro(r.split("; ")[0]):"Nenhum sinal relevante";
   if(/assinaturas/.test(r))return"Movimento demais para ler a criação";if(/nenhuma compra/.test(r))return"Formato de compra que o leitor não reconhece";
   if(/coleta incompleta/.test(r))return"Faltaram transações na leitura";if(/teto/.test(r))return"Limite diário de créditos atingido";return r||"—"};
 const RESULTADO={0:"ok",267009:"rodando",267011:"ainda não rodou",3221225786:"interrompida",2147946720:"novo início recusado pelo Windows",2:"chamada inválida",3:"pulada: a anterior ainda rodava",4:"estourou o limite de tempo",5:"terminou sem registrar o código",6:"estourou o limite e não encerrou",2147942402:"arquivo não encontrado"};
@@ -458,7 +460,7 @@ const lamina=()=>{const el=$("lamina");
   el.className="lamina"+(nv==="critico"?" crit":nv==="alto"?" alto":"");
   el.innerHTML=`<p class="veredito">${esc(VEREDITO[nv]||nv)}</p>
     <div class="token"><span class="simb">${esc(t.simbolo||"sem símbolo")}</span><span class="end">${esc(t.mint)}</span><span class="sec tab">nota ${t.score==null?"—":Number(t.score).toLocaleString("pt-BR",{maximumFractionDigits:0})} de 100</span></div>
-    <ul class="motivos">${mot.length?mot.map(m=>`<li>${esc(m)}</li>`).join(""):"<li>Nenhum sinal relevante nas primeiras transações.</li>"}</ul>
+    <ul class="motivos">${mot.length?mot.map(m=>`<li>${esc(claro(m))}</li>`).join(""):"<li>Nenhum sinal relevante nas primeiras transações.</li>"}</ul>
     <div class="acoes">${copiar(t.mint)}<a class="btn" href="${dex(t.mint)}" target="_blank" rel="noopener">Abrir no DEX Screener</a><span class="quando">Lido ${ha(t.avaliado_utc||t.visto_utc)}. ${t.nao_enviado?esc(t.nao_enviado.charAt(0).toUpperCase()+t.nao_enviado.slice(1)):"Só alerta: a decisão é sua"}.</span></div>`;
   const chave=t.mint+":"+nv;
   if(nv==="critico"){let vistos=[];try{vistos=JSON.parse(localStorage.getItem("mi-lamina")||"[]")}catch(e){}
